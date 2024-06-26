@@ -1,19 +1,17 @@
+from logic.functions import Functions
 from utilities.sql_utilities import SqlUtilities
 import pandas as pd
 
-query="SELECT TIEMPO, DATO FROM CNC_Master_23_Corriente_Mandril"
-datos_bottero = SqlUtilities.get_database(query)
+self=Functions()
 
+buffer = pd.read_excel("data_loader/SF_Tabla_BufferCNC.xlsx")
+#buffer = Functions.definir_cantos(self, buffer)
+buffer_pasadas = Functions.agregar_pasadas(self, buffer)
 
-query="SELECT ID, TIEMPO, DATO= CASE WHEN DATO > 0 THEN 1 ELSE 0 END, DIA = CAST(DATEADD(HOUR, 3, TIEMPO) as date), TURNO = CASE WHEN DATEPART(HOUR, TIEMPO) >= 5 AND DATEPART(HOUR, TIEMPO) < 13 THEN 2 WHEN DATEPART(HOUR, TIEMPO) >= 13 AND DATEPART(HOUR, TIEMPO) < 21 THEN 3 ELSE 1 END FROM CNC_Master_23_Corriente_Mandril"
-datos_botero_bi= SqlUtilities.get_database(query)
-
-"""
-#agrupar
-datos_bottero['grupo'] = (datos_bottero['DATO'] != datos_bottero['DATO'].shift()).cumsum()
-print(datos_bottero['grupo'])
-
-#sumar grupos
-resultado = datos_bottero[datos_bottero['DATO'] == 1].groupby('grupo')['TIEMPO'].apply(lambda x: (x - x.min()).sum())
-print(resultado)
-"""
+for index, row in buffer_pasadas.iterrows():
+    x = buffer_pasadas.iloc[index]
+    tiempos = Functions.tiempo_acabado(self, x)
+    #buffer.iloc[index]['Tiempo']=tiempos['Tiempo']
+    buffer.loc[index, 'Tiempo'] = tiempos['Tiempo']     
+    
+buffer.to_excel('data_loader/SF_Tabla_BufferCNC.xlsx', index=False)
