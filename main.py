@@ -1,6 +1,10 @@
 from logic.functions import Functions
 from utilities.sql_utilities import SqlUtilities
 import pandas as pd
+import warnings
+
+
+warnings.filterwarnings("ignore")
 
 self=Functions()
 
