@@ -47,7 +47,7 @@ class SendEmail:
         """
         email = EmailMessage()
         email["From"] = remitente
-        destinatario = ["dbareno@agpglass.com", "dlagos@agpglass.com"]
+        destinatario = ["dbareno@agpglass.com"]
         # destinatario = ['alertaanomaliasagpglass.com','mvargas@agpglass.com','spachote@agpglass.com',
         #'rmartinez@agpglass.com','mcastiblanco@agpglass.com','jparraga@agpglass.com']
         # email["To"] = destinatario
