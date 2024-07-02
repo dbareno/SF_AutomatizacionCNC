@@ -30,3 +30,9 @@ class TxtUtilities:
                 print(f"Archivo '{self.nombre_archivo}' modificado correctamente.")
         except PermissionError:
             print(f"No se puede escribir en el archivo '{self.nombre_archivo}'. Permiso denegado.")
+
+    def valor_elemento(self):
+
+        estado = json.loads(self.contenido)  # Decodifica el contenido como un diccionario
+        return estado
+

@@ -2,6 +2,7 @@ from utilities.sql_utilities import SqlUtilities
 from utilities.send_email import SendEmail
 from utilities.txt_utilities import TxtUtilities
 import pandas as pd
+import json
 import warnings
 import datetime
 
@@ -32,24 +33,25 @@ m33_5a = m33_5a["DATO"].tail(5)
 m33_5b = m33_5b["DATO"].tail(5)
 m33_5c = m33_5c["DATO"].tail(5)
 m35 = m35["DATO"].tail(5)
-
 cnc = [bottero, m23, m33_5a, m33_5b, m33_5c, m35]
 
 self = TxtUtilities()
 for element in cnc:
+
     TxtUtilities.leer_archivo(self)
     variable_name = [name for name, obj in globals().items() if obj is element][0]
     print(variable_name)
+    estado = TxtUtilities.valor_elemento(self)[variable_name]
+    print(estado)
 
-    if all(value == 0 for value in element):
+    if all(value == 0 for value in element) and estado == 0:
         SendEmail.enviar_mail(cnc=variable_name, tiempo=datetime.datetime.now())
-
         nuevo_contenido = TxtUtilities.modificar_valor(
             self, cnc_nombre=variable_name, nuevo_valor=1
         )
         TxtUtilities.reescribir_archivo(self, nuevo_contenido)
 
-    else:
+    elif any(value == 1 for value in element) and estado == 1:
         nuevo_contenido = TxtUtilities.modificar_valor(
             self, cnc_nombre=variable_name, nuevo_valor=0
         )
