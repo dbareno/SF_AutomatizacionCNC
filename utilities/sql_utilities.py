@@ -1,25 +1,19 @@
-from sqlalchemy import text
 import sqlalchemy
 import pyodbc
-import struct
-import warnings
-from dotenv import dotenv_values
-import time
 import os
+import sys
 import pandas as pd
+
 
 
 class SqlUtilities:
     def connect_sql(credenciales: dict):
-        # Credeciales base de datos
-        credenciales = dotenv_values(credenciales)
-        # print(credenciales)
 
-        server_c = credenciales["SERVER"]
-        db_c = credenciales["DB"]
-        driver_c = credenciales["DRIVER"]
-        user_c = credenciales["USER"]
-        password_c = credenciales["PASSWORD"]
+        server_c = '192.168.2.188'
+        db_c = 'Sensores'
+        driver_c = 'SQL Server'
+        user_c = 'Mantenimiento'
+        password_c = '@GPgl4$$2024'
 
         # Conexión SQL para recibir datos
         conn = pyodbc.connect(
@@ -49,7 +43,9 @@ class SqlUtilities:
         return conn
 
     def get_database(query: str):
-        credenciales = r"data_loader/datosplanta.env"
-        conn = SqlUtilities.connect_sql(credenciales)
+        ruta_ejecutable = sys.argv[0]
+        carpeta_actual = os.path.dirname(os.path.abspath(ruta_ejecutable))
+        ruta_archivo = os.path.join(carpeta_actual, 'data_loader', 'datosplanta.env')
+        conn = SqlUtilities.connect_sql(ruta_archivo)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
