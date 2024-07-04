@@ -40,20 +40,15 @@ class SendEmail:
             <p> Hora: {tiempo} </p>
             <p>La CNC {cnc} registra una inactividad de 5 minutos</p>
 
-            <p>No responder el siguiente mensaje, esto es un correo enviado automaticamente. Atentamente equipo de Smart Factory AGPsglass Colombia</p>
+            <p>Eesto es un correo enviado automaticamente. Atentamente equipo de Smart Factory AGPsglass Colombia</p>
         </div>
         </body>
         </html>
         """
         email = EmailMessage()
         email["From"] = remitente
-        destinatario = ["dbareno@agpglass.com"]
-        # destinatario = ['alertaanomaliasagpglass.com','mvargas@agpglass.com','spachote@agpglass.com',
-        #'rmartinez@agpglass.com','mcastiblanco@agpglass.com','jparraga@agpglass.com']
-        # email["To"] = destinatario
-        # email["To"] = ["alertaanomaliasagpglass.com","jparraga@agpglass.com"]
+        destinatario = ["dbareno@agpglass.com", 'anino@agpglass.com', 'frpena@agpglass.com', 'jdiazf@agpglass.com', 'xarodriguez@agpglass.com']
         email["Subject"] = "Segumiento Inactividad CNC AGP"
-        # email.set_content(mensaje)
         email.add_alternative(mensaje, subtype="html")
 
         smtp = smtplib.SMTP("smtp-mail.outlook.com", port=587)
