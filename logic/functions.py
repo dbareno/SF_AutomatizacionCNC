@@ -37,7 +37,7 @@ class Functions:
         df_copy.loc[(df['C_CantoP'] == 1), ['Desbaste', 'AcabadoPlano']] = pd.DataFrame([{'Desbaste': 2, 'AcabadoPlano': 1}] * len(df))
         df_copy.loc[(df['C_Caja']==1), ['Desbaste','AcabadoPlano','Fresado', 'Avellanado']] = pd.DataFrame([{'Desbaste': 2, 'AcabadoPlano': 1, 'Fresado': 1, 'Avellanado': 1}] * len(df))
         df_copy.loc[(df['C_Notch']==1), ['Desbaste','AcabadoPlano', 'Avellanado']] = pd.DataFrame([{'Desbaste': 2, 'AcabadoPlano': 1, 'Avellanado': 1}] * len(df))
-        df_copy.loc[(df['C_Perforaciones']==1), ['Desbaste','AcabadoPlano', 'BrilloP', 'Perforado', 'Fresado', 'Avellanado']] = pd.DataFrame([{'Desbaste': 2, 'AcabadoPlano': 1, 'BrilloP': 1, 'Perforado': 1, 'Fresado': 1, 'Avellanado': 1}] * len(df))
+        df_copy.loc[(df['C_Perforaciones']==1), ['Perforado', 'Fresado', 'Avellanado']] = pd.DataFrame([{'Perforado': 1, 'Fresado': 1, 'Avellanado': 1}] * len(df))
         df_copy = df_copy.fillna(0)
         return df_copy
     
@@ -156,7 +156,7 @@ class Functions:
                     print(f"{x['ZFER']} con tiempo acumulado hasta Chaflan3 {tiempo}")
 
 
-        #Definición de cajas y notch
+        #Definición de cajas, notch y perforaciones
         if len(x['PartShort']):
             if x['PartShort'] == 'PBS':
                 if x['Fresado']:
@@ -169,6 +169,13 @@ class Functions:
                     #tiempo += round(x['PerimetroCaja']/avance['Avellanado'].values[0], 2)
                     print((avance['Avellanado']).values[0])
                     print(f"{x['ZFER']} con tiempo acumulado hasta Avellanado {tiempo}")
+                if x['Perforado']:
+                    tiempo += 1
+                    print((avance['Avellanado']).values[0])
+                    print(f"{x['ZFER']} con tiempo acumulado hasta Avellanado {tiempo}")
+                
+                
+                    
 
             elif x['PartShort'][0] == 'L':
                 if x['Fresado']:
