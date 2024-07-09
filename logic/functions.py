@@ -205,3 +205,4 @@ class Functions:
         x['Tiempo'] = tiempo + 3 # Corrección para el montaje de las herramientas y la pieza
         print(f"{x['ZFER']} con tiempo acumulado hasta Corrección final {tiempo+3}")
         return x
+    
