@@ -52,7 +52,7 @@ data_cambio_estado = SqlUtilities.get_database_com(query)
 for element in data_cambio_estado:
     try:
         zfer_salida = data_cambio_estado['ZFER']
-        query = 'D E L E T E * FROM SF_Tabla_BufferCNC WHERE ZFER = "{zfer_salida}"'
+        query = "D E L E T E FROM SF_Tabla_BufferCNC WHERE ZFER = '{zfer_salida}'"
         cnc_output = SqlUtilities.get_database_sf(query)
     except:
         print("No hay lites a eliminar de la base de datos")
