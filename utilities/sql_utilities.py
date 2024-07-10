@@ -49,3 +49,20 @@ class SqlUtilities:
         conn = SqlUtilities.connect_sql(ruta_archivo)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
+
+    def get_database_sf(query: str):
+        ruta_ejecutable = sys.argv[0]
+        carpeta_actual = os.path.dirname(os.path.abspath(ruta_ejecutable))
+        ruta_archivo = os.path.join(carpeta_actual, 'data_loader', 'datos_sf.env')
+        conn = SqlUtilities.connect_sql(ruta_archivo)
+        bd = pd.read_sql(sql=query, con=conn)
+        return bd
+    
+    def get_database_com(query: str):
+        ruta_ejecutable = sys.argv[0]
+        carpeta_actual = os.path.dirname(os.path.abspath(ruta_ejecutable))
+        ruta_archivo = os.path.join(carpeta_actual, 'data_loader', 'datos_com.env')
+        conn = SqlUtilities.connect_sql(ruta_archivo)
+        bd = pd.read_sql(sql=query, con=conn)
+        return bd
+    
