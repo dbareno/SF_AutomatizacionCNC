@@ -182,8 +182,10 @@ class T_secuencia:
         # Ajusta pesos de los objetivos
         alpha = 1  # relacionado a los cambios de clase
         beta = 1  # relacionado a los cambios del perimetro
+        delta = 0 # peso del toc
+        toc = 0 # color de etiquetas
 
-        return alpha * total_cambios_clase + beta * total_desviacion_perimetro
+        return alpha * total_cambios_clase + beta * total_desviacion_perimetro + delta * toc
 
     def optimizar(self, lites, iteraciones=100):
         mejor_grupos = self.agrupar_lites(lites, range)

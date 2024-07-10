@@ -20,6 +20,7 @@ mecanizados_por_cnc= T_secuencia.distribuir_cristales(self, grupos)
 
 for i, elemento in enumerate(mecanizados_por_cnc):
     print(f"Grupo {i+1}")
+    print(len(elemento))
     zfers = [grupo['ZFER'] for grupo in mecanizados_por_cnc[i]]
     perimetro = [grupo['Perimetro'] for grupo in mecanizados_por_cnc[i]]
     clase = [grupo['PartShort'] for grupo in mecanizados_por_cnc[i]]
