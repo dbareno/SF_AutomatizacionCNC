@@ -36,9 +36,7 @@ for i, elemento in enumerate(cantidad_mecanizados_cnc):
     # Tiempo total incluyendo los tiempos adicionales por cambios de clase
     tiempo_total = suma_tiempos + tiempo_adicional
     print(f'Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}')
-
-print(base_datos[1:1][1:2])
-
+    
 #grupos_optimizados = T_secuencia.optimizar(self, base_datos)
 
 #cantidad_mecanizados_cnc = T_secuencia.distribuir_cristales(grupos_optimizados)
