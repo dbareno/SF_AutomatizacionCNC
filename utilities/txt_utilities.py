@@ -35,4 +35,29 @@ class TxtUtilities:
 
         estado = json.loads(self.contenido)  # Decodifica el contenido como un diccionario
         return estado
+    
+
+    def modificar_numero_en_archivo(ruta_archivo, estado_semaforo):
+
+        try:
+            # Leer el número del archivo
+            with open(ruta_archivo, 'r', encoding='utf-8') as archivo:
+                contenido = archivo.read().strip()
+                numero = int(contenido)  # Asumimos que el contenido es un número
+
+            # Modificar el número usando la operación proporcionada
+            numero_modificado = estado_semaforo
+
+            # Guardar el número modificado en el archivo
+            with open(ruta_archivo, 'w', encoding='utf-8') as archivo:
+                archivo.write(str(numero_modificado))
+
+            print(f"Archivo '{ruta_archivo}' modificado y guardado con éxito.")
+        except FileNotFoundError:
+            print(f"El archivo '{ruta_archivo}' no existe.")
+        except ValueError:
+            print(f"El contenido del archivo '{ruta_archivo}' no es un número válido.")
+        except Exception as e:
+            print(f"Error al modificar el archivo: {e}")
+
 

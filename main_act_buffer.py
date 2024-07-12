@@ -15,6 +15,7 @@ if sticker["MAQ"]:  # Evaluar si está presente la banda negra que indica mecani
     for element in data_cambio_estado:
         if data_cambio_estado["PEDIDO"] == op:
             zfer = data_cambio_estado["ZFER"]
+            clave_modelo = data_cambio_estado[""]
         else:
             print("No hay elementos que coincidan con la orden registrada")
 
