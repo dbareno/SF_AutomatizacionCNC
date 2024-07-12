@@ -5,6 +5,9 @@ import pandas as pd
 import random
 import os
 import math
+import warnings
+
+warnings.filterwarnings("ignore")
 
 class Logica:    
     def __init__(self,path_inactividad,path_productividad):
@@ -39,3 +42,20 @@ class Logica:
         else:
             window['-PROD-'].update(P_NOOK)
         return window
+    
+    def todo_list(queue):
+
+        zfers = [grupo['ZFER'] for grupo in queue[1]]
+        tipo_pieza = [grupo['PartShort'] for grupo in queue[1]]
+        cristal = [grupo['CLAVE_MODELO'] for grupo in queue[1]]
+        data=[]
+
+        for i in range(len(cristal)):
+            data.append([zfers[i], tipo_pieza[i], cristal[i]])
+
+        return data
+
+
+
+
+    
