@@ -4,9 +4,8 @@ import pandas as pd
 
 base_datos=pd.read_excel('data_loader/SF_Tabla_BufferCNC.xlsx')
 self=T_secuencia()
-range = (max(base_datos['Perimetro']) - min(base_datos['Perimetro'])) / 4
-print(range)
-grupos = T_secuencia.agrupar_lites(self, base_datos, range)
+range_cluster = (max(base_datos['Perimetro']) - min(base_datos['Perimetro'])) / 4
+grupos = T_secuencia.agrupar_lites(self, base_datos, range_cluster)
 
 """for i, grupo in enumerate(grupos):
     print(f"Grupo {i+1}")
@@ -18,7 +17,7 @@ grupos = T_secuencia.agrupar_lites(self, base_datos, range)
 
 mecanizados_por_cnc= T_secuencia.distribuir_cristales(self, grupos)
 
-for i, elemento in enumerate(mecanizados_por_cnc):
+""""for i, elemento in enumerate(mecanizados_por_cnc):
     print(f"Grupo {i+1}")
     print(len(elemento))
     zfers = [grupo['ZFER'] for grupo in mecanizados_por_cnc[i]]
@@ -58,6 +57,6 @@ for i, elemento in enumerate(mecanizados_por_cnc_kmeans):
     print(f'Tiempo adicional por cambios de clase del Grupo {i+1}: {tiempo_adicional}')
     
     tiempo_total = suma_tiempos + tiempo_adicional
-    print(f'Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}')
+    print(f'Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}')"""
 #grupos_optimizados = T_secuencia.optimizar(self, base_datos)
 #cantidad_mecanizados_cnc = T_secuencia.distribuir_cristales(grupos_optimizados)
