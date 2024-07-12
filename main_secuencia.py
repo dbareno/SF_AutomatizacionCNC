@@ -37,7 +37,27 @@ for i, elemento in enumerate(mecanizados_por_cnc):
     tiempo_total = suma_tiempos + tiempo_adicional
     print(f'Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}')
 
+grupos_kmeans = T_secuencia.agrupar_lites_kmeans(self, base_datos)
 
 
+mecanizados_por_cnc_kmeans= T_secuencia.distribuir_cristales(self, grupos_kmeans)
+for i, elemento in enumerate(mecanizados_por_cnc_kmeans):
+    print(f"Grupo {i+1}")
+    print(len(elemento))
+    zfers = [grupo['ZFER'] for grupo in mecanizados_por_cnc_kmeans[i]]
+    perimetro = [grupo['Perimetro'] for grupo in mecanizados_por_cnc_kmeans[i]]
+    clase = [grupo['PartShort'] for grupo in mecanizados_por_cnc_kmeans[i]]
+    print(f"{zfers} con perimetro {perimetro} y de clase {clase}")
+    tiempos = [grupo['Tiempo'] for grupo in mecanizados_por_cnc_kmeans[i]]
+    print(f'tiempos de mecanizado del grupo por lite en orden {tiempos}')
+
+    suma_tiempos = sum(tiempos)
+    print(f'Suma de tiempos de mecanizado del Grupo {i+1}: {suma_tiempos}')
+
+    tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(self, clase)
+    print(f'Tiempo adicional por cambios de clase del Grupo {i+1}: {tiempo_adicional}')
+    
+    tiempo_total = suma_tiempos + tiempo_adicional
+    print(f'Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}')
 #grupos_optimizados = T_secuencia.optimizar(self, base_datos)
 #cantidad_mecanizados_cnc = T_secuencia.distribuir_cristales(grupos_optimizados)

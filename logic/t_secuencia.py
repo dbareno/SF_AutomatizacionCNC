@@ -1,6 +1,8 @@
 from itertools import groupby
+from sklearn.cluster import KMeans
 import pandas as pd
 import numpy as np
+import matplotlib.pyplot as plt
 import sys, os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from utilities.sql_utilities import SqlUtilities
@@ -206,3 +208,51 @@ class T_secuencia:
                 mejor_valor_objetivo = nuevo_valor_objetivo
 
         return mejor_grupos
+
+
+    def agrupar_lites_kmeans(self, lites):
+        # Extraer los perímetros de los cristales
+        perimetros = lites['Perimetro'].values.reshape(-1, 1)
+        
+        # Determinar el número óptimo de clusters utilizando el método del codo
+        k_values = range(1, 45)  # Prueba de 1 a 10 clusters (ajusta según sea necesario)
+        inertias = []
+        
+        for k in k_values:
+            kmeans = KMeans(n_clusters=k, random_state=0).fit(perimetros)
+            inertias.append(kmeans.inertia_)
+        
+        # Determinar el número óptimo de clusters usando el método del codo
+        optimal_k = self.determinar_optimo_k(inertias)
+        print(f"Número óptimo de clusters encontrado: {optimal_k}")
+        
+        # Aplicar k-means con el número óptimo de clusters
+        kmeans = KMeans(n_clusters=optimal_k, random_state=0).fit(perimetros)
+        
+        # Asignar a cada cristal el grupo al que pertenece
+        lites['Grupo'] = kmeans.labels_
+        
+        # Obtener los grupos separados
+        grupos = []
+        for grupo_id in range(optimal_k):
+            grupo = lites[lites['Grupo'] == grupo_id].to_dict('records')
+            grupos.append(grupo)
+        
+        # Graficar el método del codo (opcional)
+        self.graficar_metodo_del_codo(k_values, inertias)
+        
+        return grupos
+
+    def determinar_optimo_k(self, inertias):
+        # Método del codo: encontrar el "codo" en la gráfica de inercia para determinar k óptimo
+        deltas = np.diff(inertias, 2)
+        k_optimo = np.argmax(deltas) + 2  # El índice del máximo delta más 2
+        
+        return k_optimo
+
+    def graficar_metodo_del_codo(self, k_values, inertias):
+        plt.plot(k_values, inertias, 'bx-')
+        plt.xlabel('Número de clusters (k)')
+        plt.ylabel('Inercia')
+        plt.title('Método del Codo para Determinar k Óptimo')
+        plt.show()
