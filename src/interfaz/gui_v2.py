@@ -1,6 +1,10 @@
 import PySimpleGUI as psg
 import datetime as dt
 import time
+import sys, os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from main_secuencia import mecanizados_por_cnc
+from src.logica.logica import Logica
 
 
 class AppHornoComplex:    
@@ -65,8 +69,7 @@ class AppHornoComplex:
         luz_apagada2=psg.Image(self.luz_apagada, key='-LUZ2-', pad=((0,0), (0,0)))
         luz_apagada3=psg.Image(self.luz_apagada, key='-LUZ3-', pad=((0,0), (0,0)))
        
-        data = [["10975835","LDD","VP05"],
-                ["10975835","POS","VP01"],["10975835","PBS","VP03"]]
+        data = Logica.todo_list(mecanizados_por_cnc)
         data2 = [["10975835","LDD","VP05"],
                 ["10975835","POS","VP01"]]
         #TABLAS
