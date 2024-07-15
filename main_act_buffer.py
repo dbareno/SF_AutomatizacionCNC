@@ -49,7 +49,7 @@ if sticker["MAQ"]:  # Evaluar si está presente la banda negra que indica mecani
 
 # Eliminar registros en DB con consulta de SAP
 
-query = "SELECT PEDIDO, ZFER, TIPO_NOTIF, PTO_TRABAJO FROM VW_CAMBIOESTADO WHERE TIPO_NOTIF = 'APROBADO' AND PTO_TRABAJO = '02CNC'"
+query = "SELECT PEDIDO, ZFER, TIPO_NOTIF, PTO_TRABAJO, DATE_NOTIF FROM VW_CAMBIOESTADO WHERE TIPO_NOTIF = 'APROBADO' AND PTO_TRABAJO = '02CNC'"
 data_cambio_estado = SqlUtilities.get_database_com(query)
 
 for element in data_cambio_estado:
