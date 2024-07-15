@@ -4,6 +4,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import sys, os
+
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from utilities.sql_utilities import SqlUtilities
 
@@ -126,41 +127,95 @@ class T_secuencia:
         total_cristales = sum(len(grupo) for grupo in cristales_por_grupo)
         cristales_por_maquina = int(np.ceil(total_cristales / num_maquinas))
 
+        # Reorganizar cristales por clase
+        cristales_por_clase = {}
         for grupo in cristales_por_grupo:
             for cristal in grupo:
+                clase = cristal["PartShort"]
+                if clase not in cristales_por_clase:
+                    cristales_por_clase[clase] = []
+                cristales_por_clase[clase].append(cristal)
+
+        # Distribuir cristales por clase
+        for clase, cristales in cristales_por_clase.items():
+            cristales.sort(key=lambda x: x["Perimetro"])  # Ordenar por perímetro
+
+            for cristal in cristales:
                 maquina_asignada = False
                 while not maquina_asignada:
                     try:
-                        maquina_ideal = self.obtener_maquina_optima(cristal)
-                        if len(maquinas[maquina_ideal]) < cristales_por_maquina:
-                            maquinas[maquina_ideal].append(cristal)
+                        maquina_idx = self.obtener_maquina_optima(cristal)
+                        if len(maquinas[maquina_idx]) < cristales_por_maquina:
+                            maquinas[maquina_idx].append(cristal)
                             maquina_asignada = True
                         else:
-                            # Si la máquina óptima está llena, busque otra máquina con menos carga
+                            # Si la máquina óptima está llena, busque otra máquina con menos carga que pueda manejar el cristal
                             cargas_maquinas = [len(m) for m in maquinas]
-                            maquina_idx = cargas_maquinas.index(min(cargas_maquinas))
-                            if len(maquinas[maquina_ideal]) < cristales_por_maquina:
-                                maquinas[maquina_ideal].append(cristal)
-                                maquina_asignada = True
-                            else:
-                                maquina_asignada = False
+                            maquinas_disponibles = [
+                                i
+                                for i in range(num_maquinas)
+                                if self.verificar_maquina(cristal, i)
+                            ]
+                            if not maquinas_disponibles:
+                                raise ValueError(
+                                    "No hay máquina adecuada para manejar este cristal."
+                                )
+
+                            maquinas_con_menos_carga = sorted(
+                                maquinas_disponibles, key=lambda x: cargas_maquinas[x]
+                            )
+                            for idx in maquinas_con_menos_carga:
+                                if len(maquinas[idx]) < cristales_por_maquina:
+                                    maquinas[idx].append(cristal)
+                                    maquina_asignada = True
+                                    break
+                            if not maquina_asignada:
+                                raise ValueError(
+                                    "Todas las máquinas adecuadas están llenas."
+                                )
                     except ValueError as e:
                         print(f"Error: {e}. Cristal no asignado: {cristal['ZFER']}")
                         maquina_asignada = True
 
         return maquinas
 
+    def verificar_maquina(self, cristal, maquina_ideal):
+        columnas_operaciones = [
+            "C_Chaflan",
+            "C_Caja",
+            "C_Bisel",
+            "C_BrilloC",
+            "C_BrilloP",
+            "C_CantoC",
+            "C_CantoP",
+            "C_Notch",
+            "C_Perforaciones",
+        ]
+
+        maquina = self.cncs[maquina_ideal]
+        cnc = maquina["CNC"]
+        if cnc in self.capacidades:
+            for columna in columnas_operaciones:
+                if columna in cristal and cristal[columna] > 0:
+                    if (
+                        columna in self.capacidades[cnc]
+                        and cristal[columna] > self.capacidades[cnc][columna]
+                    ):
+                        return False
+            return True
+        return False
+
     def calcular_tiempos_setup_asignaciones(self, clases):
         tiempo_adicional = 0
         for i in range(1, len(clases)):
             if clases[i - 1] == clases[i]:
                 tiempo_adicional += 1
-            elif (clases[i - 1] == "PBS" and clases[i] == "POS") or (
-                clases[i - 1] == "POS" and clases[i] == "PBS"
+            elif (clases[i - 1] == "PBS" or "ESP" and clases[i] == "POS") or (
+                clases[i - 1] == "POS" and clases[i] == "PBS" or "ESP"
             ):
                 tiempo_adicional += 2
-            elif (clases[i - 1] == "PBS" and clases[i] == "LT") or (
-                clases[i - 1] == "LT" and clases[i] == "PBS"
+            elif (clases[i - 1] == "PBS" or "ESP" and clases[i] == "LT") or (
+                clases[i - 1] == "LT" and clases[i] == "PBS" or "ESP"
             ):
                 tiempo_adicional += 3
             elif (clases[i - 1] == "POS" and clases[i] == "LT") or (
@@ -184,9 +239,13 @@ class T_secuencia:
         # Ajusta pesos de los objetivos
         alpha = 1  # relacionado a los cambios de clase
         beta = 1  # relacionado a los cambios del perimetro
-        delta = 0 # peso del toc
-        toc = 0 # color de etiquetas
-        valor_objetivo = alpha * total_cambios_clase + beta * total_desviacion_perimetro + delta * toc
+        delta = 0  # peso del toc
+        toc = 0  # color de etiquetas
+        valor_objetivo = (
+            alpha * total_cambios_clase
+            + beta * total_desviacion_perimetro
+            + delta * toc
+        )
 
         return valor_objetivo
 
@@ -209,26 +268,31 @@ class T_secuencia:
             if nuevo_valor_objetivo < mejor_valor_objetivo:
                 mejor_distribucion = nueva_distribucion
                 mejor_valor_objetivo = nuevo_valor_objetivo
-        
+
         for i in range(len(mejor_distribucion)):
-            mejor_distribucion[i] = sorted(mejor_distribucion[i], key=lambda x: x['PartShort'])
+            mejor_distribucion[i] = sorted(
+                mejor_distribucion[i], key=lambda x: x["PartShort"]
+            )
         return mejor_distribucion
 
-
     def agrupar_lites_kmeans(self, lites, n_clusters=None):
-        lites_sorted = lites.sort_values(by="Perimetro").reset_index(drop=True)        
-        
-        if n_clusters is None: #para asignación de clusters automatica
-            n_clusters = self.metodo_del_codo(lites_sorted["Perimetro"].values.reshape(-1, 1))
-        
+        lites_sorted = lites.sort_values(by="Perimetro").reset_index(drop=True)
+
+        if n_clusters is None:  # para asignación de clusters automatica
+            n_clusters = self.metodo_del_codo(
+                lites_sorted["Perimetro"].values.reshape(-1, 1)
+            )
+
         kmeans = KMeans(n_clusters=n_clusters)
-        lites_sorted['Cluster'] = kmeans.fit_predict(lites_sorted[['Perimetro']])
-        grouped = lites_sorted.groupby('Cluster')
+        lites_sorted["Cluster"] = kmeans.fit_predict(lites_sorted[["Perimetro"]])
+        grouped = lites_sorted.groupby("Cluster")
         grupos = []
-        
+
         for _, group in grouped:
-            group_sorted = group.sort_values(by="PartShort").reset_index(drop=True) #agrupación por clases
-            grupos.append(group_sorted.to_dict('records'))
+            group_sorted = group.sort_values(by="PartShort").reset_index(
+                drop=True
+            )  # agrupación por clases
+            grupos.append(group_sorted.to_dict("records"))
 
         self.groups = grupos
         return self.groups
@@ -243,6 +307,8 @@ class T_secuencia:
 
         diffs = np.diff(distortions)
         second_diffs = np.diff(diffs)
-        optimal_k = np.argmax(second_diffs) + 2  # +2 porque np.diff reduce el tamaño dos veces
-    
+        optimal_k = (
+            np.argmax(second_diffs) + 2
+        )  # +2 porque np.diff reduce el tamaño dos veces
+
         return optimal_k
