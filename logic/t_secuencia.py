@@ -30,12 +30,12 @@ class T_secuencia:
         ]
         self.capacidades = {
             "M33_5A": {
-                "C_CantoC": 0,
-                "C_CantoP": 0,
-                "C_Bisel": 0,
-                "C_Chaflan": 0,
-                "C_Caja": 0,
-                "C_Perforaciones": 0,
+                "C_CantoC": 100,
+                "C_CantoP": 100,
+                "C_Bisel": 100,
+                "C_Chaflan": 100,
+                "C_Caja": 100,
+                "C_Perforaciones": 100,
             },
             "M33_5B": {
                 "C_CantoC": 100,
@@ -131,16 +131,16 @@ class T_secuencia:
                 maquina_asignada = False
                 while not maquina_asignada:
                     try:
-                        maquina_idx = self.obtener_maquina_optima(cristal)
-                        if len(maquinas[maquina_idx]) < cristales_por_maquina:
-                            maquinas[maquina_idx].append(cristal)
+                        maquina_ideal = self.obtener_maquina_optima(cristal)
+                        if len(maquinas[maquina_ideal]) < cristales_por_maquina:
+                            maquinas[maquina_ideal].append(cristal)
                             maquina_asignada = True
                         else:
                             # Si la máquina óptima está llena, busque otra máquina con menos carga
                             cargas_maquinas = [len(m) for m in maquinas]
                             maquina_idx = cargas_maquinas.index(min(cargas_maquinas))
-                            if len(maquinas[maquina_idx]) < cristales_por_maquina:
-                                maquinas[maquina_idx].append(cristal)
+                            if len(maquinas[maquina_ideal]) < cristales_por_maquina:
+                                maquinas[maquina_ideal].append(cristal)
                                 maquina_asignada = True
                             else:
                                 maquina_asignada = False
@@ -186,73 +186,63 @@ class T_secuencia:
         beta = 1  # relacionado a los cambios del perimetro
         delta = 0 # peso del toc
         toc = 0 # color de etiquetas
+        valor_objetivo = alpha * total_cambios_clase + beta * total_desviacion_perimetro + delta * toc
 
-        return alpha * total_cambios_clase + beta * total_desviacion_perimetro + delta * toc
+        return valor_objetivo
 
-    def optimizar(self, lites, iteraciones=100):
-        mejor_grupos = self.agrupar_lites(lites, range)
+    def optimizar(self, lites, range_cluster, iteraciones=100):
+        mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
+        mejor_distribucion = self.distribuir_cristales(mejor_grupos)
 
         for _ in range(iteraciones):
             # Genera una nueva solución (puede ser una permutación de la actual o una completamente nueva)
             nuevos_grupos = self.agrupar_lites(
-                lites.sample(frac=1).reset_index(drop=True), range
+                lites.sample(frac=1).reset_index(drop=True), range_cluster
             )
 
+            nueva_distribucion = self.distribuir_cristales(nuevos_grupos)
             # Evalúa la nueva solución
             nuevo_valor_objetivo = self.funcion_objetivo(nuevos_grupos)
 
             # Si la nueva solución es mejor, actualiza la mejor solución encontrada
             if nuevo_valor_objetivo < mejor_valor_objetivo:
-                mejor_grupos = nuevos_grupos
+                mejor_distribucion = nueva_distribucion
                 mejor_valor_objetivo = nuevo_valor_objetivo
+        
+        for i in range(len(mejor_distribucion)):
+            mejor_distribucion[i] = sorted(mejor_distribucion[i], key=lambda x: x['PartShort'])
+        return mejor_distribucion
 
-        return mejor_grupos
 
-
-    def agrupar_lites_kmeans(self, lites):
-        # Extraer los perímetros de los cristales
-        perimetros = lites['Perimetro'].values.reshape(-1, 1)
+    def agrupar_lites_kmeans(self, lites, n_clusters=None):
+        lites_sorted = lites.sort_values(by="Perimetro").reset_index(drop=True)        
         
-        # Determinar el número óptimo de clusters utilizando el método del codo
-        k_values = range(1, 45)  # Prueba de 1 a 10 clusters (ajusta según sea necesario)
-        inertias = []
+        if n_clusters is None: #para asignación de clusters automatica
+            n_clusters = self.metodo_del_codo(lites_sorted["Perimetro"].values.reshape(-1, 1))
         
-        for k in k_values:
-            kmeans = KMeans(n_clusters=k, random_state=0).fit(perimetros)
-            inertias.append(kmeans.inertia_)
-        
-        # Determinar el número óptimo de clusters usando el método del codo
-        optimal_k = self.determinar_optimo_k(inertias)
-        print(f"Número óptimo de clusters encontrado: {optimal_k}")
-        
-        # Aplicar k-means con el número óptimo de clusters
-        kmeans = KMeans(n_clusters=optimal_k, random_state=0).fit(perimetros)
-        
-        # Asignar a cada cristal el grupo al que pertenece
-        lites['Grupo'] = kmeans.labels_
-        
-        # Obtener los grupos separados
+        kmeans = KMeans(n_clusters=n_clusters)
+        lites_sorted['Cluster'] = kmeans.fit_predict(lites_sorted[['Perimetro']])
+        grouped = lites_sorted.groupby('Cluster')
         grupos = []
-        for grupo_id in range(optimal_k):
-            grupo = lites[lites['Grupo'] == grupo_id].to_dict('records')
-            grupos.append(grupo)
         
-        # Graficar el método del codo (opcional)
-        self.graficar_metodo_del_codo(k_values, inertias)
-        
-        return grupos
+        for _, group in grouped:
+            group_sorted = group.sort_values(by="PartShort").reset_index(drop=True) #agrupación por clases
+            grupos.append(group_sorted.to_dict('records'))
 
-    def determinar_optimo_k(self, inertias):
-        # Método del codo: encontrar el "codo" en la gráfica de inercia para determinar k óptimo
-        deltas = np.diff(inertias, 2)
-        k_optimo = np.argmax(deltas) + 2  # El índice del máximo delta más 2
-        
-        return k_optimo
+        self.groups = grupos
+        return self.groups
 
-    def graficar_metodo_del_codo(self, k_values, inertias):
-        plt.plot(k_values, inertias, 'bx-')
-        plt.xlabel('Número de clusters (k)')
-        plt.ylabel('Inercia')
-        plt.title('Método del Codo para Determinar k Óptimo')
-        plt.show()
+    def metodo_del_codo(self, data):
+        distortions = []
+        K = range(1, 11)
+        for k in K:
+            kmeans = KMeans(n_clusters=k)
+            kmeans.fit(data)
+            distortions.append(kmeans.inertia_)
+
+        diffs = np.diff(distortions)
+        second_diffs = np.diff(diffs)
+        optimal_k = np.argmax(second_diffs) + 2  # +2 porque np.diff reduce el tamaño dos veces
+    
+        return optimal_k
