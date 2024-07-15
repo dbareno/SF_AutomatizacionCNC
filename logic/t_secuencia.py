@@ -249,23 +249,28 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, range_cluster, iteraciones=100):
+    def optimizar(self, lites, iteraciones=100):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos)
+        lites_sorted = lites.sort_values(by="Perimetro").reset_index(drop=True)
+        range_cluster = self.metodo_del_codo(
+            lites_sorted["Perimetro"].values.reshape(-1, 1)
+        )
 
         for _ in range(iteraciones):
-            # Genera una nueva solución (puede ser una permutación de la actual o una completamente nueva)
+            # Generar una nueva solución
             nuevos_grupos = self.agrupar_lites(
                 lites.sample(frac=1).reset_index(drop=True), range_cluster
             )
-
             nueva_distribucion = self.distribuir_cristales(nuevos_grupos)
-            # Evalúa la nueva solución
-            nuevo_valor_objetivo = self.funcion_objetivo(nuevos_grupos)
+            nuevo_valor_objetivo = self.funcion_objetivo(
+                nuevos_grupos
+            )  # Evalúar la nueva solución
 
-            # Si la nueva solución es mejor, actualiza la mejor solución encontrada
-            if nuevo_valor_objetivo < mejor_valor_objetivo:
+            if (
+                nuevo_valor_objetivo < mejor_valor_objetivo
+            ):  # Si la nueva solución es mejor, actualizar
                 mejor_distribucion = nueva_distribucion
                 mejor_valor_objetivo = nuevo_valor_objetivo
 

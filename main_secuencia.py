@@ -4,19 +4,8 @@ import pandas as pd
 
 base_datos=pd.read_excel('data_loader/SF_Tabla_BufferCNC.xlsx')
 self=T_secuencia()
-range_cluster = (max(base_datos['Perimetro']) - min(base_datos['Perimetro'])) / 4
-grupos = T_secuencia.agrupar_lites(self, base_datos, range_cluster)
 
-for i, grupo in enumerate(grupos):
-    print(f"Grupo {i+1}")
-    print(len(grupos[i]))
-    zfers = [grupo['ZFER'] for grupo in grupos[i]]
-    perimetro = [grupo['Perimetro'] for grupo in grupos[i]]
-    clase = [grupo['PartShort'] for grupo in grupos[i]]
-    print(f"{zfers} con perimetro {perimetro} y de clase {clase}") #para pruebas de division de grupos
-    
-
-secuencia_optimizada = T_secuencia.optimizar(self, base_datos, range_cluster = range_cluster)
+secuencia_optimizada = T_secuencia.optimizar(self, base_datos)
 
 for i, elemento in enumerate(secuencia_optimizada):
     print(f"CNC {i+1}")
