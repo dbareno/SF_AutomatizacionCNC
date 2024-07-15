@@ -14,28 +14,7 @@ for i, grupo in enumerate(grupos):
     perimetro = [grupo['Perimetro'] for grupo in grupos[i]]
     clase = [grupo['PartShort'] for grupo in grupos[i]]
     print(f"{zfers} con perimetro {perimetro} y de clase {clase}") #para pruebas de division de grupos
-
-"""mecanizados_por_cnc= T_secuencia.distribuir_cristales(self, grupos)
-
-for i, elemento in enumerate(mecanizados_por_cnc):
-    print(f"CNC {i+1}")
-    print(len(elemento))
-    zfers = [grupo['ZFER'] for grupo in mecanizados_por_cnc[i]]
-    perimetro = [grupo['Perimetro'] for grupo in mecanizados_por_cnc[i]]
-    clase = [grupo['PartShort'] for grupo in mecanizados_por_cnc[i]]
-    print(f"{zfers} con perimetro {perimetro} y de clase {clase}")
-    tiempos = [grupo['Tiempo'] for grupo in mecanizados_por_cnc[i]]
-    print(f'tiempos de mecanizado del grupo por lite en orden {tiempos}')
-
-    suma_tiempos = sum(tiempos)
-    print(f'Suma de tiempos de mecanizado del Grupo {i+1}: {suma_tiempos}')
-
-    tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(self, clase)
-    print(f'Tiempo adicional por cambios de clase del Grupo {i+1}: {tiempo_adicional}')
     
-    tiempo_total = suma_tiempos + tiempo_adicional
-    print(f'Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}')""" #distribución sin optimización
-
 
 secuencia_optimizada = T_secuencia.optimizar(self, base_datos, range_cluster = range_cluster)
 
