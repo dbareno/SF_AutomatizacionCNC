@@ -22,14 +22,38 @@ class T_secuencia:
         self.groups = []
         self.evaluaciones = []
         self.cncs = [
+            {"CNC": "Bottero"},
+            {"CNC": "M23"},
+            {"CNC": "M35"},
             {"CNC": "M33_5A"},
             {"CNC": "M33_5B"},
             {"CNC": "M33_5C"},
-            {"CNC": "M35"},
-            {"CNC": "M23"},
-            {"CNC": "Bottero"},
         ]
         self.capacidades = {
+            "Bottero": {
+                "C_CantoC": 60,
+                "C_CantoP": 100,
+                "C_Bisel": 0,
+                "C_Chaflan": 30,
+                "C_Caja": 100,
+                "C_Perforaciones": 100,
+            },
+            "M23": {
+                "C_CantoC": 100,
+                "C_CantoP": 100,
+                "C_Bisel": 0,
+                "C_Chaflan": 30,
+                "C_Caja": 100,
+                "C_Perforaciones": 100,
+            },
+            "M35": {
+                "C_CantoC": 100,
+                "C_CantoP": 100,
+                "C_Bisel": 80,
+                "C_Chaflan": 100,
+                "C_Caja": 100,
+                "C_Perforaciones": 100,
+            },
             "M33_5A": {
                 "C_CantoC": 100,
                 "C_CantoP": 100,
@@ -51,30 +75,6 @@ class T_secuencia:
                 "C_CantoP": 100,
                 "C_Bisel": 100,
                 "C_Chaflan": 100,
-                "C_Caja": 100,
-                "C_Perforaciones": 100,
-            },
-            "M35": {
-                "C_CantoC": 100,
-                "C_CantoP": 100,
-                "C_Bisel": 80,
-                "C_Chaflan": 100,
-                "C_Caja": 100,
-                "C_Perforaciones": 100,
-            },
-            "M23": {
-                "C_CantoC": 100,
-                "C_CantoP": 100,
-                "C_Bisel": 0,
-                "C_Chaflan": 30,
-                "C_Caja": 100,
-                "C_Perforaciones": 100,
-            },
-            "Bottero": {
-                "C_CantoC": 60,
-                "C_CantoP": 100,
-                "C_Bisel": 0,
-                "C_Chaflan": 30,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
             },
@@ -147,19 +147,22 @@ class T_secuencia:
             for cristal in cristales:
                 maquina_asignada = False
                 while not maquina_asignada:
-                    if maquina_idx >= num_maquinas:
-                        print(f"Error: No hay máquina adecuada disponible para manejar este cristal. Cristal no asignado: {cristal['ZFER']}")
-                        maquina_asignada = True
-                        break
                     try:
-                        # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
-                        if self.verificar_maquina(cristal, maquina_idx) and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"] <= tiempo_maximo_teorico_por_maquina:
+                        if maquina_idx >= num_maquinas:
+                            # Asignar el cristal a la máquina con menor tiempo de mecanizado
+                            maquina_idx = tiempos_mecanizado.index(min(tiempos_mecanizado))
                             maquinas[maquina_idx].append(cristal)
                             tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
                             maquina_asignada = True
                         else:
-                            # Pasar a la siguiente máquina si la actual no puede manejar el cristal o ha alcanzado el tiempo máximo
-                            maquina_idx += 1
+                            # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
+                            if self.verificar_maquina(cristal, maquina_idx) and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"] <= tiempo_maximo_teorico_por_maquina:
+                                maquinas[maquina_idx].append(cristal)
+                                tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
+                                maquina_asignada = True
+                            else:
+                                # Pasar a la siguiente máquina si la actual no puede manejar el cristal o ha alcanzado el tiempo máximo
+                                maquina_idx += 1
                     except ValueError as e:
                         print(f"Error: {e}. Cristal no asignado: {cristal['ZFER']}")
                         maquina_asignada = True
@@ -236,7 +239,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, iteraciones=100):
+    def optimizar(self, lites, iteraciones=200):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos)
