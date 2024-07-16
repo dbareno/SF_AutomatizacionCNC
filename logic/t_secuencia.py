@@ -143,31 +143,23 @@ class T_secuencia:
         for clase, cristales in cristales_por_clase.items():
             cristales.sort(key=lambda x: x["Perimetro"])  # Ordenar por perímetro
 
+            maquina_idx = 0  # Índice de la máquina actual
             for cristal in cristales:
                 maquina_asignada = False
                 while not maquina_asignada:
+                    if maquina_idx >= num_maquinas:
+                        print(f"Error: No hay máquina adecuada disponible para manejar este cristal. Cristal no asignado: {cristal['ZFER']}")
+                        maquina_asignada = True
+                        break
                     try:
-                        maquinas_disponibles = [
-                            i
-                            for i in range(num_maquinas)
-                            if self.verificar_maquina(cristal, i) and tiempos_mecanizado[i] < tiempo_maximo_teorico_por_maquina
-                        ]
-                        if not maquinas_disponibles:
-                            raise ValueError("No hay máquina adecuada disponible para manejar este cristal.")
-
-                        # Ordenar las máquinas disponibles por tiempo de mecanizado
-                        maquinas_con_menos_tiempo = sorted(
-                            maquinas_disponibles, 
-                            key=lambda x: tiempos_mecanizado[x]
-                        )
-                        for idx in maquinas_con_menos_tiempo:
-                            if self.verificar_maquina(cristal, idx):
-                                maquinas[idx].append(cristal)
-                                tiempos_mecanizado[idx] += cristal["Tiempo"]
-                                maquina_asignada = True
-                                break
-                        if not maquina_asignada:
-                            raise ValueError("Todas las máquinas adecuadas están llenas.")
+                        # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
+                        if self.verificar_maquina(cristal, maquina_idx) and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"] <= tiempo_maximo_teorico_por_maquina:
+                            maquinas[maquina_idx].append(cristal)
+                            tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
+                            maquina_asignada = True
+                        else:
+                            # Pasar a la siguiente máquina si la actual no puede manejar el cristal o ha alcanzado el tiempo máximo
+                            maquina_idx += 1
                     except ValueError as e:
                         print(f"Error: {e}. Cristal no asignado: {cristal['ZFER']}")
                         maquina_asignada = True
