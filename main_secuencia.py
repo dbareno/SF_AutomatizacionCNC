@@ -3,8 +3,9 @@ from logic.t_secuencia import T_secuencia
 import pandas as pd
 
 base_datos=pd.read_excel('data_loader/SF_Tabla_BufferCNC.xlsx')
+base_datos = base_datos[base_datos["CNC"] == 0]
 self=T_secuencia()
-
+base_datos = base_datos.loc["CNC"] == 0 
 secuencia_optimizada = T_secuencia.optimizar(self, base_datos)
 
 for i, elemento in enumerate(secuencia_optimizada):
