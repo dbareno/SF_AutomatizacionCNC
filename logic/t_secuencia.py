@@ -124,8 +124,11 @@ class T_secuencia:
     def distribuir_cristales(self, cristales_por_grupo):
         num_maquinas = len(self.cncs)
         maquinas = [[] for _ in range(num_maquinas)]
-        total_cristales = sum(len(grupo) for grupo in cristales_por_grupo)
-        cristales_por_maquina = int(np.ceil(total_cristales / num_maquinas))
+        tiempos_mecanizado = [0] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
+
+        # Calcular el tiempo total de mecanizado del buffer y determinar el tiempo máximo teórico por máquina
+        total_tiempo_buffer = sum(cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo)
+        tiempo_maximo_teorico_por_maquina = total_tiempo_buffer / num_maquinas
 
         # Reorganizar cristales por clase
         cristales_por_clase = {}
@@ -144,35 +147,27 @@ class T_secuencia:
                 maquina_asignada = False
                 while not maquina_asignada:
                     try:
-                        maquina_idx = self.obtener_maquina_optima(cristal)
-                        if len(maquinas[maquina_idx]) < cristales_por_maquina:
-                            maquinas[maquina_idx].append(cristal)
-                            maquina_asignada = True
-                        else:
-                            # Si la máquina óptima está llena, busque otra máquina con menos carga que pueda manejar el cristal
-                            cargas_maquinas = [len(m) for m in maquinas]
-                            maquinas_disponibles = [
-                                i
-                                for i in range(num_maquinas)
-                                if self.verificar_maquina(cristal, i)
-                            ]
-                            if not maquinas_disponibles:
-                                raise ValueError(
-                                    "No hay máquina adecuada para manejar este cristal."
-                                )
+                        maquinas_disponibles = [
+                            i
+                            for i in range(num_maquinas)
+                            if self.verificar_maquina(cristal, i) and tiempos_mecanizado[i] < tiempo_maximo_teorico_por_maquina
+                        ]
+                        if not maquinas_disponibles:
+                            raise ValueError("No hay máquina adecuada disponible para manejar este cristal.")
 
-                            maquinas_con_menos_carga = sorted(
-                                maquinas_disponibles, key=lambda x: cargas_maquinas[x]
-                            )
-                            for idx in maquinas_con_menos_carga:
-                                if len(maquinas[idx]) < cristales_por_maquina:
-                                    maquinas[idx].append(cristal)
-                                    maquina_asignada = True
-                                    break
-                            if not maquina_asignada:
-                                raise ValueError(
-                                    "Todas las máquinas adecuadas están llenas."
-                                )
+                        # Ordenar las máquinas disponibles por tiempo de mecanizado
+                        maquinas_con_menos_tiempo = sorted(
+                            maquinas_disponibles, 
+                            key=lambda x: tiempos_mecanizado[x]
+                        )
+                        for idx in maquinas_con_menos_tiempo:
+                            if self.verificar_maquina(cristal, idx):
+                                maquinas[idx].append(cristal)
+                                tiempos_mecanizado[idx] += cristal["Tiempo"]
+                                maquina_asignada = True
+                                break
+                        if not maquina_asignada:
+                            raise ValueError("Todas las máquinas adecuadas están llenas.")
                     except ValueError as e:
                         print(f"Error: {e}. Cristal no asignado: {cristal['ZFER']}")
                         maquina_asignada = True
