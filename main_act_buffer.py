@@ -25,6 +25,7 @@ if sticker["MAQ"]:  # Evaluar si está presente la banda negra que indica mecani
     consulta_zfer = SqlUtilities.get_database_sf(query)
     for elemento in consulta_zfer:
         if (consulta_zfer["ZFER"] == zfer) and (consulta_zfer["ClaveModelo"] == clave_modelo):
+            zfer_clave_modelo = str(zfer) + clave_modelo
             clase = consulta_zfer["Material"]
             largo = consulta_zfer["Largo"]
             ancho = consulta_zfer["Ancho"]
@@ -41,15 +42,15 @@ if sticker["MAQ"]:  # Evaluar si está presente la banda negra que indica mecani
             cantop = consulta_zfer["C_CantoP"]
             notch = 0 #no existe aún
             perforaciones = 0 #no existe aún
-            query = """I N S E R T INTO SF_Tabla_BufferCNC (Orden, ZFER, CLAVE_MODELO, CLASE, LARGO, ANCHO, Area,
+            query = """I N S E R T INTO SF_Tabla_BufferCNC (Orden, ZFER, CLAVE_MODELO, ZFER_CLAVE_MODELO CLASE, LARGO, ANCHO, Area,
                     Perimetro, PerimetroCaja, PartShort, C_Chaflan, C_Caja, C_Bisel, C_BrilloC, C_BrilloP,
                     C_CantoC, C_CantoP, C_Notch, C_Perforaciones)
-                    VALUES ("{orden}", "{zfer}", "{clave_modelo}", "{clase}", "{largo}", "{ancho}", "{area}", "{perimetro}", "{perimetro_caja}", 
+                    VALUES ("{orden}", "{zfer}", "{clave_modelo}", "{zfer_clave_modelo}" "{clase}", "{largo}", "{ancho}", "{area}", "{perimetro}", "{perimetro_caja}", 
                     "{partshort}", "{chaflan}", "{caja}", "{bisel}", "{brilloc}", "{brillop}",
                     "{cantoc}", "{cantop}", "{notch}", "{perforaciones}")"""
             SqlUtilities.get_database(query)
 
-
+base_datos["zfer_clave_modelo"] = base_datos["ZFER"].astype(str) + base_datos["CLAVE_MODELO"]
 # Eliminar registros en DB con consulta de SAP
 
 query = "SELECT PEDIDO, ZFER, TIPO_NOTIF, PTO_TRABAJO, DATE_NOTIF FROM VW_CAMBIOESTADO WHERE TIPO_NOTIF = 'APROBADO' AND PTO_TRABAJO = '02CNC'"
@@ -57,22 +58,21 @@ data_cambio_estado = SqlUtilities.get_database_com(query)
 
 
 #verificar si todos los lites asignados a una cnc fueron mecanizados o no
-lites_mecanizados = base_datos.groupby('CNC')['MEC'].apply(lambda x: (x == 1).all())
-cnc_terminadas = lites_mecanizados[lites_mecanizados].index.tolist() #retorna los elementos con true
+cnc_todos_mecanizados = base_datos.groupby('CNC')['MEC'].apply(lambda x: (x == 1).all())
+id_cnc_terminadas = cnc_todos_mecanizados[cnc_todos_mecanizados].index.tolist() #retorna los elementos con true
 
-def asignar_zfers(grupo):
+def asignar_zfers_done_list(grupo):
     # Obtener los números de 'col3' donde 'col2' es igual a 1
     zfers_asignados = grupo.loc[grupo['MEC'] == 1, 'ZFER'].tolist()
     return pd.Series([zfers_asignados], index=['zfers Asignados'])
 
 # Agrupar por 'CNC' y aplicar la función definida
-resultado = base_datos.groupby('CNC').apply(asignar_zfers)
+done_list = base_datos.groupby('CNC').apply(asignar_zfers_done_list)
 
+#dataframe con todos los elementos de las cnc completamente mecanizados
+df_mecanizados_completos = base_datos[base_datos['CNC'].isin(id_cnc_terminadas)]
+id_a_eliminar = df_mecanizados_completos['zfer_clave_modelo'].tolist()
+id_a_eliminar = ', '.join(f"'{id}'" for id in id_a_eliminar)
 
-for element in data_cambio_estado: #Borrar para cnc_terminadas
-    try:
-        zfer_salida = data_cambio_estado['ZFER']
-        query = "D E L E T E FROM SF_Tabla_BufferCNC WHERE ZFER = '{zfer_salida}'"
-        cnc_output = SqlUtilities.get_database_sf(query)
-    except:
-        print("No hay lites a eliminar de la base de datos")
+query = f""" D E L E T E FROM SF_BufferCNC WHERE zfer_clave_modelo in ({id_a_eliminar})"""
+SqlUtilities.get_database_sf(query)
