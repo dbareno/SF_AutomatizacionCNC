@@ -23,12 +23,12 @@ class T_secuencia:
         self.groups = []
         self.evaluaciones = []
         self.cncs = [
-            {"CNC": "Bottero"},
-            {"CNC": "M23"},
-            {"CNC": "M35"},
-            {"CNC": "M33_5A"},
-            {"CNC": "M33_5B"},
-            {"CNC": "M33_5C"},
+            {"CNC": "Bottero", "operativa": True},
+            {"CNC": "M23", "operativa": False},
+            {"CNC": "M35", "operativa": True},
+            {"CNC": "M33_5A", "operativa": True},
+            {"CNC": "M33_5B", "operativa": True},
+            {"CNC": "M33_5C", "operativa": True},
         ]
         self.capacidades = {
             "Bottero": {
@@ -123,16 +123,14 @@ class T_secuencia:
         raise ValueError("No hay máquina adecuada para manejar este cristal.")
 
     def distribuir_cristales(self, cristales_por_grupo):
-        num_maquinas = len(self.cncs)
+        # Filtrar solo las máquinas operativas
+        maquinas_operativas = [maquina for maquina in self.cncs if maquina["operativa"]]
+        num_maquinas = len(maquinas_operativas)
         maquinas = [[] for _ in range(num_maquinas)]
-        tiempos_mecanizado = [
-            0
-        ] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
+        tiempos_mecanizado = [0] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
 
         # Calcular el tiempo total de mecanizado del buffer y determinar el tiempo máximo teórico por máquina
-        total_tiempo_buffer = sum(
-            cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo
-        )
+        total_tiempo_buffer = sum(cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo)
         tiempo_maximo_teorico_por_maquina = total_tiempo_buffer / num_maquinas
 
         # Reorganizar cristales por clase
@@ -155,19 +153,13 @@ class T_secuencia:
                     try:
                         if maquina_idx >= num_maquinas:
                             # Asignar el cristal a la máquina con menor tiempo de mecanizado
-                            maquina_idx = tiempos_mecanizado.index(
-                                min(tiempos_mecanizado)
-                            )
+                            maquina_idx = tiempos_mecanizado.index(min(tiempos_mecanizado))
                             maquinas[maquina_idx].append(cristal)
                             tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
                             maquina_asignada = True
                         else:
                             # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
-                            if (
-                                self.verificar_maquina(cristal, maquina_idx)
-                                and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"]
-                                <= tiempo_maximo_teorico_por_maquina
-                            ):
+                            if self.verificar_maquina(cristal, maquina_idx) and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"] <= tiempo_maximo_teorico_por_maquina:
                                 maquinas[maquina_idx].append(cristal)
                                 tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
                                 maquina_asignada = True
