@@ -1,5 +1,6 @@
 from itertools import groupby
 from sklearn.cluster import KMeans
+from utilities.sql_utilities import SqlUtilities
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -124,10 +125,14 @@ class T_secuencia:
     def distribuir_cristales(self, cristales_por_grupo):
         num_maquinas = len(self.cncs)
         maquinas = [[] for _ in range(num_maquinas)]
-        tiempos_mecanizado = [0] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
+        tiempos_mecanizado = [
+            0
+        ] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
 
         # Calcular el tiempo total de mecanizado del buffer y determinar el tiempo máximo teórico por máquina
-        total_tiempo_buffer = sum(cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo)
+        total_tiempo_buffer = sum(
+            cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo
+        )
         tiempo_maximo_teorico_por_maquina = total_tiempo_buffer / num_maquinas
 
         # Reorganizar cristales por clase
@@ -150,13 +155,19 @@ class T_secuencia:
                     try:
                         if maquina_idx >= num_maquinas:
                             # Asignar el cristal a la máquina con menor tiempo de mecanizado
-                            maquina_idx = tiempos_mecanizado.index(min(tiempos_mecanizado))
+                            maquina_idx = tiempos_mecanizado.index(
+                                min(tiempos_mecanizado)
+                            )
                             maquinas[maquina_idx].append(cristal)
                             tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
                             maquina_asignada = True
                         else:
                             # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
-                            if self.verificar_maquina(cristal, maquina_idx) and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"] <= tiempo_maximo_teorico_por_maquina:
+                            if (
+                                self.verificar_maquina(cristal, maquina_idx)
+                                and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"]
+                                <= tiempo_maximo_teorico_por_maquina
+                            ):
                                 maquinas[maquina_idx].append(cristal)
                                 tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
                                 maquina_asignada = True
@@ -239,7 +250,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, iteraciones=200):
+    def optimizar(self, lites, iteraciones=250):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos)
@@ -271,16 +282,16 @@ class T_secuencia:
         return mejor_distribucion
 
     def agrupar_lites_kmeans(self, lites, n_clusters=None):
-        lites_sorted = lites.sort_values(by="Perimetro").reset_index(drop=True)
+        lites_agrupados = lites.sort_values(by="Perimetro").reset_index(drop=True)
 
         if n_clusters is None:  # para asignación de clusters automatica
             n_clusters = self.metodo_del_codo(
-                lites_sorted["Perimetro"].values.reshape(-1, 1)
+                lites_agrupados["Perimetro"].values.reshape(-1, 1)
             )
 
         kmeans = KMeans(n_clusters=n_clusters)
-        lites_sorted["Cluster"] = kmeans.fit_predict(lites_sorted[["Perimetro"]])
-        grouped = lites_sorted.groupby("Cluster")
+        lites_agrupados["Cluster"] = kmeans.fit_predict(lites_agrupados[["Perimetro"]])
+        grouped = lites_agrupados.groupby("Cluster")
         grupos = []
 
         for _, group in grouped:
