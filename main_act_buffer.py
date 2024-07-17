@@ -92,4 +92,15 @@ query = (
     f""" D E L E T E FROM SF_BufferCNC WHERE zfer_clave_modelo in ({id_a_eliminar})"""
 )
 SqlUtilities.get_database_sf(query)
+
+
+query = """
+UPDATE SF_Tabla_BufferCNC
+SET CNC = 0
+FROM SF_Tabla_BufferCNC
+JOIN SF_CNC_Activas ON SF_Tabla_BufferCNC.CNC = SF_CNC_Activas.CNC
+WHERE SF_CNC_Activas.ACTIVA = FALSE;
+"""
+#SqlUtilities.get_database_sf(query)
+
     
