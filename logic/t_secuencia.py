@@ -24,7 +24,7 @@ class T_secuencia:
         self.evaluaciones = []
         self.cncs = [
             {"CNC": "Bottero", "operativa": True},
-            {"CNC": "M23", "operativa": False},
+            {"CNC": "M23", "operativa": True},
             {"CNC": "M35", "operativa": True},
             {"CNC": "M33_5A", "operativa": True},
             {"CNC": "M33_5B", "operativa": True},
@@ -80,16 +80,6 @@ class T_secuencia:
                 "C_Perforaciones": 100,
             },
         }
-
-    def agrupar_lites(self, lites, range):
-
-        lites_sorted = lites.sort_values(by="Perimetro")
-        for _, g in groupby(
-            lites_sorted.to_dict("records"), key=lambda x: x["Perimetro"] // range
-        ):
-            self.groups.append(list(g))
-
-        return self.groups
 
     def obtener_maquina_optima(self, cristal):
 
@@ -242,7 +232,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, iteraciones=250):
+    def optimizar(self, lites, iteraciones=10000):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos)
@@ -253,7 +243,7 @@ class T_secuencia:
 
         for _ in range(iteraciones):
             # Generar una nueva solución
-            nuevos_grupos = self.agrupar_lites(
+            nuevos_grupos = self.agrupar_lites_kmeans(
                 lites.sample(frac=1).reset_index(drop=True), range_cluster
             )
             nueva_distribucion = self.distribuir_cristales(nuevos_grupos)
@@ -261,16 +251,23 @@ class T_secuencia:
                 nuevos_grupos
             )  # Evalúar la nueva solución
 
+            for i in range(len(mejor_distribucion)):
+                mejor_distribucion[i] = sorted(
+                    mejor_distribucion[i], key=lambda x: x["PartShort"]
+                 )
+
             if (
                 nuevo_valor_objetivo < mejor_valor_objetivo
             ):  # Si la nueva solución es mejor, actualizar
                 mejor_distribucion = nueva_distribucion
                 mejor_valor_objetivo = nuevo_valor_objetivo
+                # Ordenar cada grupo por perímetro
+            for i in range(len(mejor_distribucion)):
+                mejor_distribucion[i] = sorted(
+                    mejor_distribucion[i], key=lambda x: x["Perimetro"]
+                )
+        
 
-        for i in range(len(mejor_distribucion)):
-            mejor_distribucion[i] = sorted(
-                mejor_distribucion[i], key=lambda x: x["PartShort"]
-            )
         return mejor_distribucion
 
     def agrupar_lites_kmeans(self, lites, n_clusters=None):
