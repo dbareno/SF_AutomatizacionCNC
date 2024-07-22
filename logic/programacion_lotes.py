@@ -1,13 +1,26 @@
-from utilities.sql_utilities import SqlUtilities
 import pandas as pd
 
 class Programacion_lotes:
 
     def __init__(self):
-        """
-        Añadir: 
-        1) Inputs de piezas a organizar
-        2) bases de datos o consultas complementarias
-        3) tbd
-        """
+
+        file_path = 'data_loader/Histórico Lotes.xlsx'
+        self.lista_corte = pd.read_excel(file_path, sheet_name='Lotes')
+        file_path = 'data_loader/SF_TiemposMecanizado.xlsx'
+        self.auxiliar_mecanizado = pd.read_excel(file_path)
+
+    def tratamiento_datos(self):
+
+        self.lista_corte = self.lista_corte.loc[self.lista_corte["ESTADO SAP"] == '01CORTE']
+        self.lista_corte['id_unico'] = self.lista_corte.apply(
+            lambda row: str(int(row['ZFER'])) + str(row['KEY MODEL']),
+            axis=1
+        )
+        self.auxiliar_mecanizado['id_unico'] = self.auxiliar_mecanizado['ZFER'].astype(str) + self.auxiliar_mecanizado['ClaveModelo'].astype(str)
+        self.lista_corte_merged = self.lista_corte.merge(self.auxiliar_mecanizado[['id_unico', 'Operacion1']], on='id_unico', how='left')
+        self.lista_corte_merged.drop_duplicates(subset='OF', keep='first', inplace=True)
+
+
+
+
 
