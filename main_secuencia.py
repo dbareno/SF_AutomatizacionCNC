@@ -6,7 +6,7 @@ import pandas as pd
 self_sql = SqlUtilities()
 self_secuencia = T_secuencia()
 base_datos = pd.read_excel("data_loader/SF_Tabla_BufferCNC.xlsx")
-# base_datos = base_datos[base_datos["CNC"] == 0]
+# base_datos = base_datos[base_datos["CNC"] == 0] #Para unicamente distribuir lites no asignados
 secuencia_optimizada = T_secuencia.optimizar(self_secuencia, base_datos)
 
 
@@ -35,7 +35,7 @@ for i, elemento in enumerate(secuencia_optimizada):
 for idx, grupo in enumerate(secuencia_optimizada):
     for cristal in grupo:
         id_cnc = idx + 1
-        print(idx + 1)
+        #print(idx + 1)
         #id_unico_cristal = cristal["zfer_clave_modelo"]
         #print(id_unico_cristal)
         """query = "I N S E R T INTO SF_Tabla_BufferCNC CNC VALUES '{id_cnc}' WHERE ID_UNICO ='{id_unico_cristal} "

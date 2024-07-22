@@ -30,7 +30,7 @@ if sticker["MAQ"]:  # Evaluar si está presente la banda negra que indica mecani
         if (consulta_zfer["ZFER"] == zfer) and (
             consulta_zfer["ClaveModelo"] == clave_modelo
         ):
-            zfer_clave_modelo = str(zfer) + clave_modelo
+            zfer_clave_modelo = str(orden) + str(zfer) + clave_modelo
             clase = consulta_zfer["Material"]
             largo = consulta_zfer["Largo"]
             ancho = consulta_zfer["Ancho"]
@@ -73,6 +73,15 @@ id_cnc_terminadas = cnc_todos_mecanizados[
     cnc_todos_mecanizados
 ].index.tolist()  # retorna los elementos con true
 
+# dataframe con todos los elementos de las cnc completamente mecanizados
+df_mecanizados_completos = base_datos[base_datos["CNC"].isin(id_cnc_terminadas)]
+id_a_eliminar = df_mecanizados_completos["zfer_clave_modelo"].tolist()
+id_a_eliminar = ", ".join(f"'{id}'" for id in id_a_eliminar)
+
+query = (
+    f""" D E L E T E FROM SF_BufferCNC WHERE zfer_clave_modelo in ({id_a_eliminar})"""
+)
+#SqlUtilities.get_database_sf(query)
 
 def asignar_zfers_done_list(grupo):
     # Obtener los números de 'col3' donde 'col2' es igual a 1
@@ -83,13 +92,17 @@ def asignar_zfers_done_list(grupo):
 # Agrupar por 'CNC' y aplicar la función definida
 done_list = base_datos.groupby("CNC").apply(asignar_zfers_done_list)
 
-# dataframe con todos los elementos de las cnc completamente mecanizados
-df_mecanizados_completos = base_datos[base_datos["CNC"].isin(id_cnc_terminadas)]
-id_a_eliminar = df_mecanizados_completos["zfer_clave_modelo"].tolist()
-id_a_eliminar = ", ".join(f"'{id}'" for id in id_a_eliminar)
 
-query = (
-    f""" D E L E T E FROM SF_BufferCNC WHERE zfer_clave_modelo in ({id_a_eliminar})"""
-)
-SqlUtilities.get_database_sf(query)
+
+
+
+query = """
+UPDATE SF_Tabla_BufferCNC
+SET CNC = 0
+FROM SF_Tabla_BufferCNC
+JOIN SF_CNC_Activas ON SF_Tabla_BufferCNC.CNC = SF_CNC_Activas.CNC
+WHERE SF_CNC_Activas.ACTIVA = FALSE;
+"""
+#SqlUtilities.get_database_sf(query)
+
     

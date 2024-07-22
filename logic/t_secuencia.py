@@ -23,12 +23,12 @@ class T_secuencia:
         self.groups = []
         self.evaluaciones = []
         self.cncs = [
-            {"CNC": "Bottero"},
-            {"CNC": "M23"},
-            {"CNC": "M35"},
-            {"CNC": "M33_5A"},
-            {"CNC": "M33_5B"},
-            {"CNC": "M33_5C"},
+            {"CNC": "Bottero", "operativa": True},
+            {"CNC": "M23", "operativa": True},
+            {"CNC": "M35", "operativa": True},
+            {"CNC": "M33_5A", "operativa": True},
+            {"CNC": "M33_5B", "operativa": True},
+            {"CNC": "M33_5C", "operativa": True},
         ]
         self.capacidades = {
             "Bottero": {
@@ -81,16 +81,6 @@ class T_secuencia:
             },
         }
 
-    def agrupar_lites(self, lites, range):
-
-        lites_sorted = lites.sort_values(by="Perimetro")
-        for _, g in groupby(
-            lites_sorted.to_dict("records"), key=lambda x: x["Perimetro"] // range
-        ):
-            self.groups.append(list(g))
-
-        return self.groups
-
     def obtener_maquina_optima(self, cristal):
 
         columnas_operaciones = [
@@ -123,16 +113,14 @@ class T_secuencia:
         raise ValueError("No hay máquina adecuada para manejar este cristal.")
 
     def distribuir_cristales(self, cristales_por_grupo):
-        num_maquinas = len(self.cncs)
+        # Filtrar solo las máquinas operativas
+        maquinas_operativas = [maquina for maquina in self.cncs if maquina["operativa"]]
+        num_maquinas = len(maquinas_operativas)
         maquinas = [[] for _ in range(num_maquinas)]
-        tiempos_mecanizado = [
-            0
-        ] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
+        tiempos_mecanizado = [0] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
 
         # Calcular el tiempo total de mecanizado del buffer y determinar el tiempo máximo teórico por máquina
-        total_tiempo_buffer = sum(
-            cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo
-        )
+        total_tiempo_buffer = sum(cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo)
         tiempo_maximo_teorico_por_maquina = total_tiempo_buffer / num_maquinas
 
         # Reorganizar cristales por clase
@@ -155,19 +143,13 @@ class T_secuencia:
                     try:
                         if maquina_idx >= num_maquinas:
                             # Asignar el cristal a la máquina con menor tiempo de mecanizado
-                            maquina_idx = tiempos_mecanizado.index(
-                                min(tiempos_mecanizado)
-                            )
+                            maquina_idx = tiempos_mecanizado.index(min(tiempos_mecanizado))
                             maquinas[maquina_idx].append(cristal)
                             tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
                             maquina_asignada = True
                         else:
                             # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
-                            if (
-                                self.verificar_maquina(cristal, maquina_idx)
-                                and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"]
-                                <= tiempo_maximo_teorico_por_maquina
-                            ):
+                            if self.verificar_maquina(cristal, maquina_idx) and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"] <= tiempo_maximo_teorico_por_maquina:
                                 maquinas[maquina_idx].append(cristal)
                                 tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
                                 maquina_asignada = True
@@ -250,7 +232,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, iteraciones=250):
+    def optimizar(self, lites, iteraciones=20000):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos)
@@ -261,7 +243,7 @@ class T_secuencia:
 
         for _ in range(iteraciones):
             # Generar una nueva solución
-            nuevos_grupos = self.agrupar_lites(
+            nuevos_grupos = self.agrupar_lites_kmeans(
                 lites.sample(frac=1).reset_index(drop=True), range_cluster
             )
             nueva_distribucion = self.distribuir_cristales(nuevos_grupos)
@@ -269,16 +251,23 @@ class T_secuencia:
                 nuevos_grupos
             )  # Evalúar la nueva solución
 
+            for i in range(len(mejor_distribucion)):
+                mejor_distribucion[i] = sorted(
+                    mejor_distribucion[i], key=lambda x: x["PartShort"]
+                 )
+
             if (
                 nuevo_valor_objetivo < mejor_valor_objetivo
             ):  # Si la nueva solución es mejor, actualizar
                 mejor_distribucion = nueva_distribucion
                 mejor_valor_objetivo = nuevo_valor_objetivo
+                # Ordenar cada grupo por perímetro
+            for i in range(len(mejor_distribucion)):
+                mejor_distribucion[i] = sorted(
+                    mejor_distribucion[i], key=lambda x: x["Perimetro"]
+                )
+        
 
-        for i in range(len(mejor_distribucion)):
-            mejor_distribucion[i] = sorted(
-                mejor_distribucion[i], key=lambda x: x["PartShort"]
-            )
         return mejor_distribucion
 
     def agrupar_lites_kmeans(self, lites, n_clusters=None):
