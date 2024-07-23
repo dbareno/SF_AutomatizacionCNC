@@ -28,15 +28,6 @@ class Programacion_lotes:
         self.lista_corte_merged.rename(columns={'Material' : 'Clase'}, inplace=True)
         return self.lista_corte_merged
     
-    def tiempos_mec_linea_corte(self, lista_corte_mecanizado, lista_corte_pasadas):
-
-        for index, row in lista_corte_pasadas.iterrows():
-            x = lista_corte_pasadas.iloc[index]
-            tiempos = Functions.tiempo_acabado(self_functions, x)
-            #buffer.iloc[index]['Tiempo']=tiempos['Tiempo']
-            lista_corte_mecanizado.loc[index, 'Tiempo'] = tiempos['Tiempo']
-
-
 
 
 
