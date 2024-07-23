@@ -9,6 +9,7 @@ self_functions = Functions()
 lista_corte_mecanizado = Programacion_lotes.tratamiento_datos(self_programacion)
 lista_corte_mecanizado = lista_corte_mecanizado.dropna(subset=['Operacion1'], inplace=False)
 lista_corte_mecanizado = lista_corte_mecanizado.reset_index(drop=True)
+
 lista_corte_pasadas = Functions.agregar_pasadas(self_functions, lista_corte_mecanizado)
 lista_corte_pasadas = lista_corte_pasadas.reset_index(drop=True)
 
@@ -16,11 +17,14 @@ for index, row in lista_corte_pasadas.iterrows():
     x = lista_corte_pasadas.iloc[index]
     tiempos = Functions.tiempo_acabado(self_functions, x)
     #buffer.iloc[index]['Tiempo']=tiempos['Tiempo']
+    
     lista_corte_mecanizado.loc[index, 'Tiempo'] = tiempos['Tiempo'] 
+
 
 suma_tiempos = lista_corte_mecanizado.groupby('PRIORIDAD')['Tiempo'].sum().reset_index()
 
 print(suma_tiempos)
+
 print(lista_corte_mecanizado["Perimetro"])
 
 asignacion = T_secuencia.optimizar(self_secuencia, lista_corte_mecanizado)
@@ -51,3 +55,4 @@ for i, elemento in enumerate(asignacion):
 for i in range(len(suma_tiempos)):
     lote = lista_corte_mecanizado[lista_corte_mecanizado['PRIORIDAD'] == suma_tiempos.iloc[i][0]]
     asignación = T_secuencia.optimizar(self_functions, lote)"""
+

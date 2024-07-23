@@ -27,7 +27,7 @@ class Programacion_lotes:
         self.lista_corte_merged.rename(columns={'Ancho' : 'ANCHO'}, inplace=True)
         self.lista_corte_merged.rename(columns={'Material' : 'Clase'}, inplace=True)
         return self.lista_corte_merged
-    
+
 
 
 
