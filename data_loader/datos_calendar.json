@@ -1,0 +1,7 @@
+{
+    "SERVER" : "azsrvcal.brazilsouth.cloudapp.azure.com",
+    "DB" : "AGPCALENDARIO",
+    "DRIVER" : "ODBC Driver 17 for SQL Server",
+    "USER" : "Consulta",
+    "PASSWORD" : "@GPgl4$$2021"
+}
