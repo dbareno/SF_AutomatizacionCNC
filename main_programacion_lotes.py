@@ -1,12 +1,32 @@
 from logic.functions import Functions
 from logic.t_secuencia import T_secuencia
 from logic.programacion_lotes import Programacion_lotes
+from utilities.sql_utilities import SqlUtilities
 import pandas as pd
 
 self_secuencia = T_secuencia()
 self_programacion = Programacion_lotes()
 self_functions = Functions()
-lista_corte_mecanizado = Programacion_lotes.tratamiento_datos(self_programacion)
+
+lista_optimizados = Programacion_lotes.tratamiento_datos_optimizados(self_programacion)
+lista_optimizados = lista_optimizados.reset_index(drop=True)
+lista_mecanizados = lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
+lista_pinturas = lista_optimizados[lista_optimizados["Operacion2"] == "VITRIFICADO"]
+lista_mecanizados = lista_mecanizados.reset_index(drop=True)
+lista_pinturas = lista_pinturas.reset_index(drop=True)
+mecanizados_pasadas = Functions.agregar_pasadas(self_functions, lista_mecanizados)
+
+for index, row in mecanizados_pasadas.iterrows():
+    id_unico = row["id_unico"]
+    tiempos = Functions.tiempo_acabado(self_functions, row)
+    lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
+        tiempos["Tiempo"]
+    )
+
+
+# PARA LECTURA DESDE HISTORICO LOTES
+
+"""lista_corte_mecanizado = Programacion_lotes.tratamiento_datos_historico_lotes(self_programacion)
 lista_corte_mecanizado = lista_corte_mecanizado.dropna(subset=['Operacion1'], inplace=False)
 lista_corte_mecanizado = lista_corte_mecanizado.reset_index(drop=True)
 
@@ -49,10 +69,4 @@ for i, elemento in enumerate(asignacion):
 
     tiempo_total = suma_tiempos + tiempo_adicional
     print(f"Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}")
-
-
 """
-for i in range(len(suma_tiempos)):
-    lote = lista_corte_mecanizado[lista_corte_mecanizado['PRIORIDAD'] == suma_tiempos.iloc[i][0]]
-    asignación = T_secuencia.optimizar(self_functions, lote)"""
-
