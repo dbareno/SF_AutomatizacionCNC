@@ -8,6 +8,7 @@ self_secuencia = T_secuencia()
 self_programacion = Programacion_lotes()
 self_functions = Functions()
 
+
 lista_optimizados = Programacion_lotes.tratamiento_datos_optimizados(self_programacion)
 lista_optimizados = lista_optimizados.reset_index(drop=True)
 lista_mecanizados = lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
@@ -27,6 +28,9 @@ for index, row in mecanizados_pasadas.iterrows():
 # PARA LECTURA DESDE HISTORICO LOTES
 
 """lista_corte_mecanizado = Programacion_lotes.tratamiento_datos_historico_lotes(self_programacion)
+=======
+lista_corte_mecanizado = Programacion_lotes.tratamiento_datos(self_programacion)
+
 lista_corte_mecanizado = lista_corte_mecanizado.dropna(subset=['Operacion1'], inplace=False)
 lista_corte_mecanizado = lista_corte_mecanizado.reset_index(drop=True)
 
@@ -69,4 +73,4 @@ for i, elemento in enumerate(asignacion):
 
     tiempo_total = suma_tiempos + tiempo_adicional
     print(f"Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}")
-"""
+

@@ -6,6 +6,7 @@ class Programacion_lotes:
 
     def __init__(self):
 
+
         file_path = "data_loader/Histórico Lotes.xlsx"
         self.lista_corte = pd.read_excel(file_path, sheet_name="Lotes")
         file_path = "data_loader/ordenes_optimizadas.xlsx"
