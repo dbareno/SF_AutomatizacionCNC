@@ -15,6 +15,8 @@ lista_mecanizados = lista_optimizados[lista_optimizados["Operacion1"] == "MECANI
 lista_pinturas = lista_optimizados[lista_optimizados["Operacion2"] == "VITRIFICADO"]
 lista_mecanizados = lista_mecanizados.reset_index(drop=True)
 lista_pinturas = lista_pinturas.reset_index(drop=True)
+lista_paquetes = lista_optimizados[lista_optimizados["Operacion2"] != "VITRIFICADO"]
+lista_paquetes = lista_paquetes.reset_index(drop=True)
 mecanizados_pasadas = Functions.agregar_pasadas(self_functions, lista_mecanizados)
 
 for index, row in mecanizados_pasadas.iterrows():
@@ -23,6 +25,11 @@ for index, row in mecanizados_pasadas.iterrows():
     lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
         tiempos["Tiempo"]
     )
+
+
+#Asignación de láminas de corte
+lista_lamina_pinturas = Programacion_lotes.asignacion_laminas(lista_pinturas)
+lista_lamina_paquetes = Programacion_lotes.asignacion_laminas(lista_paquetes)
 
 
 # PARA LECTURA DESDE HISTORICO LOTES
@@ -72,5 +79,5 @@ for i, elemento in enumerate(asignacion):
     print(f"Tiempo adicional por cambios de clase del Grupo {i+1}: {tiempo_adicional}")
 
     tiempo_total = suma_tiempos + tiempo_adicional
-    print(f"Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}")
+    print(f"Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}")"""
 

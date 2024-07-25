@@ -119,3 +119,56 @@ class Programacion_lotes:
         self.zfer_exploid.rename(columns={"Area_y": "AREA"}, inplace=True)
 
         return self.zfer_exploid
+    
+    
+    def asignacion_laminas(lista_optimizados):
+        laminas_corte = []
+        lamina = []
+        count_grandes = 0
+        count_pequenas = 0
+        count_familia = {}
+        material = set()
+        cant_max = {"Bajo" : 32, "V" : 15, "X5" : 12, "Alto" : 10, "Particion_bajo" : 26, "Particion_x5" : 24,
+                    "Proyecto_V": 35, "Proyecto_alto" : 15, "Proyecto_alto_TQ" : 17, "Proyecto_especial" : 16}
+        completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
+        desfases = {"Bajo" : 5, "V" : 3, "X5" : 6, "Particion_bajo" : 4, "Particion_x5" : 5, "Proyecto_V": 5,
+                    "Proyecto_alto_TQ" : 6}
+        
+        """      
+        for _, row in lista_optimizados.iterrows():
+            familia = row['Familia']
+            if familia not in count_familia:
+                count_familia[familia] = 0
+    
+            #Verificar proporciones y limites por familia
+            if row['Tamano'] == 'GRANDE' and count_grandes / (count_grandes + count_pequenas) < 0.2:
+                count_grandes += 1
+                lamina.append(row)
+                count_familia[familia] += 1
+                material.add(row['Material'])
+            elif row['Tamano'] == 'PEQUENA' and count_pequenas / (count_grandes + count_pequenas) < 0.8:
+                count_pequenas += 1
+                lamina.append(row)
+                count_familia[familia] += 1
+                material.add(row['Material'])
+            else:
+            #Verificar si el lite se puede agregar dependiendo de la restricciones de cantidad por familia y tamaño
+                if count_familia[familia] < cant_max and row['Material'] in material:
+                    lamina.append(row)
+                    count_familia[familia] += 1
+                    if row['Tamano'] == 'GRANDE':
+                        count_grandes += 1
+                    else:
+                        count_pequenas += 1
+                else:
+                #Empezar una nueva lámina
+                    laminas_corte.append(lamina)
+                    lamina = [row]
+                    count_grandes = 1 if row['Tamano'] == 'GRANDE' else 0
+                    count_pequenas = 1 if row['Tamano'] == 'PEQUENA' else 0
+                    count_familia = {familia: 1}
+                    material = {row['Material']}
+    
+        laminas_corte.append(lamina)
+        return laminas_corte
+        """
