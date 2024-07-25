@@ -1,0 +1,7 @@
+{
+    "SERVER":"192.168.2.23",
+    "DB":"Comercial",
+    "DRIVER":"SQL Server",
+    "USER":"Consulta",
+    "PASSWORD": "@GPgl4$$2021"
+}

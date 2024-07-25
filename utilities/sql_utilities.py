@@ -1,19 +1,20 @@
 import sqlalchemy
+from sqlalchemy import create_engine
 import pyodbc
-import os
-import sys
+import os, sys, json, warnings
 import pandas as pd
 
 
-
 class SqlUtilities:
-    def connect_sql(credenciales: dict):
+    def connect_sql(credenciales):
 
-        server_c = '192.168.2.188'
-        db_c = 'Sensores'
-        driver_c = 'SQL Server'
-        user_c = 'Mantenimiento'
-        password_c = '@GPgl4$$2024'
+        with open(credenciales, "r") as file:
+            credenciales = json.load(file)
+            server_c = credenciales.get("SERVER")
+            db_c = credenciales.get("DB")
+            driver_c = credenciales.get("DRIVER")
+            user_c = credenciales.get("USER")
+            password_c = credenciales.get("PASSWORD")
 
         # Conexión SQL para recibir datos
         conn = pyodbc.connect(
@@ -43,26 +44,43 @@ class SqlUtilities:
         return conn
 
     def get_database(query: str):
-        ruta_ejecutable = sys.argv[0]
-        carpeta_actual = os.path.dirname(os.path.abspath(ruta_ejecutable))
-        ruta_archivo = os.path.join(carpeta_actual, 'data_loader', 'datosplanta.env')
-        conn = SqlUtilities.connect_sql(ruta_archivo)
+        file_path = "data_loader/datosplanta.json"
+        conn = SqlUtilities.connect_sql(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
 
     def get_database_sf(query: str):
-        ruta_ejecutable = sys.argv[0]
-        carpeta_actual = os.path.dirname(os.path.abspath(ruta_ejecutable))
-        ruta_archivo = os.path.join(carpeta_actual, 'data_loader', 'datos_sf.env')
-        conn = SqlUtilities.connect_sql(ruta_archivo)
+        file_path = "data_loader/datos_sf.json"
+        conn = SqlUtilities.connect_sql(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
-    
+
     def get_database_com(query: str):
-        ruta_ejecutable = sys.argv[0]
-        carpeta_actual = os.path.dirname(os.path.abspath(ruta_ejecutable))
-        ruta_archivo = os.path.join(carpeta_actual, 'data_loader', 'datos_com.env')
-        conn = SqlUtilities.connect_sql(ruta_archivo)
+        file_path = "data_loader/datos_com.json"
+        conn = SqlUtilities.connect_sql(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
-    
+
+    def connect_azure(credenciales):
+
+        with open(credenciales, "r") as file:
+            credenciales = json.load(file)
+            server_c = credenciales.get("SERVER")
+            db_c = credenciales.get("DB")
+            driver_c = credenciales.get("DRIVER")
+            user_c = credenciales.get("USER")
+            password_c = credenciales.get("PASSWORD")
+
+        connection_string = (
+            f"mssql+pyodbc://{user_c}:{password_c}@{server_c}/{db_c}?driver={driver_c}"
+        )
+        engine = create_engine(connection_string)
+        connection = engine.connect()
+
+        return connection
+
+    def get_database_azure(query: str):
+        file_path = "data_loader/datos_calendar.json"
+        conn = SqlUtilities.connect_azure(file_path)
+        bd = pd.read_sql(sql=query, con=conn)
+        return bd
