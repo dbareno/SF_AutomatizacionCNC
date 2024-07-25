@@ -8,7 +8,7 @@ import pandas as pd
 class SqlUtilities:
     def connect_sql(credenciales):
 
-        with open(credenciales, 'r') as file:
+        with open(credenciales, "r") as file:
             credenciales = json.load(file)
             server_c = credenciales.get("SERVER")
             db_c = credenciales.get("DB")
@@ -44,45 +44,43 @@ class SqlUtilities:
         return conn
 
     def get_database(query: str):
-        file_path = 'data_loader/datosplanta.json'
+        file_path = "data_loader/datosplanta.json"
         conn = SqlUtilities.connect_sql(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
 
     def get_database_sf(query: str):
-        file_path = 'data_loader/datos_sf.json'
+        file_path = "data_loader/datos_sf.json"
         conn = SqlUtilities.connect_sql(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
-    
+
     def get_database_com(query: str):
-        file_path = 'data_loader/datos_com.json'
+        file_path = "data_loader/datos_com.json"
         conn = SqlUtilities.connect_sql(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
-    
+
     def connect_azure(credenciales):
-       
-        with open(credenciales, 'r') as file:
+
+        with open(credenciales, "r") as file:
             credenciales = json.load(file)
             server_c = credenciales.get("SERVER")
             db_c = credenciales.get("DB")
             driver_c = credenciales.get("DRIVER")
             user_c = credenciales.get("USER")
             password_c = credenciales.get("PASSWORD")
-        
-        connection_string = f'mssql+pyodbc://{user_c}:{password_c}@{server_c}/{db_c}?driver={driver_c}'
+
+        connection_string = (
+            f"mssql+pyodbc://{user_c}:{password_c}@{server_c}/{db_c}?driver={driver_c}"
+        )
         engine = create_engine(connection_string)
         connection = engine.connect()
-        
+
         return connection
 
     def get_database_azure(query: str):
-        file_path = 'data_loader/datos_calendar.json'
+        file_path = "data_loader/datos_calendar.json"
         conn = SqlUtilities.connect_azure(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
-
-        
-
-    

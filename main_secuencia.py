@@ -35,8 +35,8 @@ for i, elemento in enumerate(secuencia_optimizada):
 for idx, grupo in enumerate(secuencia_optimizada):
     for cristal in grupo:
         id_cnc = idx + 1
-        #print(idx + 1)
-        #id_unico_cristal = cristal["zfer_clave_modelo"]
-        #print(id_unico_cristal)
+        # print(idx + 1)
+        # id_unico_cristal = cristal["zfer_clave_modelo"]
+        # print(id_unico_cristal)
         """query = "I N S E R T INTO SF_Tabla_BufferCNC CNC VALUES '{id_cnc}' WHERE ID_UNICO ='{id_unico_cristal} "
                 SqlUtilities.get_database_sf(query)"""
