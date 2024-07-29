@@ -181,7 +181,7 @@ class Programacion_lotes:
             lista_optimizada[lista_optimizada["Tamano"] == "GRANDE"]
             .groupby("Material")
             .size()
-            .reset_index(name="Cantidad_grandes")
+            .reset_index(name="Cantidad_Grandes")
         )
         self.lista_agrupada = self.lista_agrupada.merge(
             conteo_grandes, on="Material", how="left"
@@ -211,15 +211,13 @@ class Programacion_lotes:
         self.lista_agrupada = self.lista_agrupada.merge(
             area_total, on="Material", how="left"
         )
-        self.lista_agrupada["Area_Total"] = (
-            self.lista_agrupada["Area_total"].fillna(0).astype(int)
-        )
         self.lista_agrupada = self.lista_agrupada.merge(
             self.lista_cristal, left_on="Material", right_on="material2", how="left"
         )
         self.lista_agrupada.drop(
             columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True
         )
+        self.lista_agrupada['Cantidad_cristales']=self.lista_agrupada['AREA']/(self.lista_agrupada['MEDIDA']*0.85)
 
         return self.lista_agrupada
 
@@ -234,11 +232,11 @@ class Programacion_lotes:
 
         # Evaluar 'Cantidad_Cristal'
         condicion2 = self.lista_agrupada[
-            (self.lista_agrupada["Cantidad_Cristal"] < 2)
-            & ((self.lista_agrupada["Cantidad_Cristal"] % 1) < 0.5)
+            (self.lista_agrupada["Cantidad_cristales"] < 2)
+            & ((self.lista_agrupada["Cantidad_cristales"] % 1) < 0.5)
         ]
         for index, row in condicion2.iterrows():
-            porcentaje = row['Cantidad_Cristal'] % 1
+            porcentaje = row['Cantidad_cristales'] % 1
             mensaje = f"Alerta: El material {row['Material']} tiene una cantidad de cristales menor a 2 con optimización menor al ({porcentaje}%)"
             alertas.append(mensaje)
 

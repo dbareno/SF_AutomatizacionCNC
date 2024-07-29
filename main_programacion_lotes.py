@@ -26,10 +26,23 @@ for index, row in mecanizados_pasadas.iterrows():
         tiempos["Tiempo"]
     )
 
-
-# Asignación de láminas de corte
-lista_lamina_pinturas = Programacion_lotes.asignacion_laminas(lista_pinturas)
-lista_lamina_paquetes = Programacion_lotes.asignacion_laminas(lista_paquetes)
+lista_optimizados["Tiempo"] = lista_optimizados["Tiempo"].fillna(0)
+material_agrupado = Programacion_lotes.agrupacion_material(
+    self_programacion, lista_optimizados
+)
+material_agrupado = material_agrupado.drop_duplicates(subset=["id_unico"])
+alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
+material_agrupado_sorted = material_agrupado.sort_values(
+    by="Cantidad_Pinturas", ascending=False
+)
+material_agrupado_sorted = material_agrupado_sorted.reset_index(drop=True)
+Secuencia_Corte = ", ".join(
+    [
+        f"({index+1} - {row['Material']})"
+        for index, row in material_agrupado_sorted.iterrows()
+    ]
+)
+print(Secuencia_Corte)
 
 
 """
@@ -37,7 +50,9 @@ prueba secuenciación cnc
 
 """
 
-secuencia_optimizada = T_secuencia.optimizar(self_secuencia, lista_mecanizados)
+secuencia_optimizada = T_secuencia.optimizar(
+    self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
+)
 
 
 for i, elemento in enumerate(secuencia_optimizada):
@@ -75,52 +90,3 @@ for idx, grupo in enumerate(secuencia_optimizada):
 """
 fin prueba
 """
-
-# PARA LECTURA DESDE HISTORICO LOTES
-
-"""lista_corte_mecanizado = Programacion_lotes.tratamiento_datos_historico_lotes(self_programacion)
-=======
-lista_corte_mecanizado = Programacion_lotes.tratamiento_datos(self_programacion)
-
-lista_corte_mecanizado = lista_corte_mecanizado.dropna(subset=['Operacion1'], inplace=False)
-lista_corte_mecanizado = lista_corte_mecanizado.reset_index(drop=True)
-
-lista_corte_pasadas = Functions.agregar_pasadas(self_functions, lista_corte_mecanizado)
-lista_corte_pasadas = lista_corte_pasadas.reset_index(drop=True)
-
-for index, row in lista_corte_pasadas.iterrows():
-    x = lista_corte_pasadas.iloc[index]
-    tiempos = Functions.tiempo_acabado(self_functions, x)
-    #buffer.iloc[index]['Tiempo']=tiempos['Tiempo']
-    
-    lista_corte_mecanizado.loc[index, 'Tiempo'] = tiempos['Tiempo'] 
-
-
-suma_tiempos = lista_corte_mecanizado.groupby('PRIORIDAD')['Tiempo'].sum().reset_index()
-
-print(suma_tiempos)
-
-print(lista_corte_mecanizado["Perimetro"])
-
-asignacion = T_secuencia.optimizar(self_secuencia, lista_corte_mecanizado)
-
-for i, elemento in enumerate(asignacion):
-    print(f"CNC {i+1}")
-    print(len(elemento))
-    zfers = [grupo["ZFER"] for grupo in asignacion[i]]
-    perimetro = [grupo["Perimetro"] for grupo in asignacion[i]]
-    clase = [grupo["PartShort"] for grupo in asignacion[i]]
-    print(f"{zfers} con perimetro {perimetro} y de clase {clase}")
-    tiempos = [grupo["Tiempo"] for grupo in asignacion[i]]
-    print(f"tiempos de mecanizado del grupo por lite en orden {tiempos}")
-
-    suma_tiempos = sum(tiempos)
-    print(f"Suma de tiempos de mecanizado del Grupo {i+1}: {suma_tiempos}")
-
-    tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(
-        self_secuencia, clase
-    )
-    print(f"Tiempo adicional por cambios de clase del Grupo {i+1}: {tiempo_adicional}")
-
-    tiempo_total = suma_tiempos + tiempo_adicional
-    print(f"Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}")"""
