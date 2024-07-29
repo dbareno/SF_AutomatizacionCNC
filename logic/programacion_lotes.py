@@ -6,6 +6,7 @@ class Programacion_lotes:
 
     def __init__(self):
 
+
         file_path = "data_loader/Histórico Lotes.xlsx"
         self.lista_corte = pd.read_excel(file_path, sheet_name="Lotes")
         file_path = "data_loader/ordenes_optimizadas.xlsx"
@@ -15,6 +16,7 @@ class Programacion_lotes:
         self.self_sql = SqlUtilities()
         query = "SELECT * FROM SF_TiemposMecanizado"
         self.auxiliar_mecanizado = SqlUtilities.get_database_sf(query)
+
         file_path = "data_loader/SF_Tabla_Area_Cristal.xlsx"
         self.lista_cristal = pd.read_excel(file_path)
 
@@ -241,3 +243,4 @@ class Programacion_lotes:
             alertas.append(mensaje)
 
         return alertas
+

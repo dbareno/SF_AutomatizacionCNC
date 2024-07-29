@@ -7,16 +7,12 @@ import pandas as pd
 self_secuencia = T_secuencia()
 self_programacion = Programacion_lotes()
 self_functions = Functions()
-
-
 lista_optimizados = Programacion_lotes.tratamiento_datos_optimizados(self_programacion)
 lista_optimizados = lista_optimizados.reset_index(drop=True)
 lista_mecanizados = lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
 lista_pinturas = lista_optimizados[lista_optimizados["Operacion2"] == "VITRIFICADO"]
 lista_mecanizados = lista_mecanizados.reset_index(drop=True)
 lista_pinturas = lista_pinturas.reset_index(drop=True)
-lista_paquetes = lista_optimizados[lista_optimizados["Operacion2"] != "VITRIFICADO"]
-lista_paquetes = lista_paquetes.reset_index(drop=True)
 mecanizados_pasadas = Functions.agregar_pasadas(self_functions, lista_mecanizados)
 
 for index, row in mecanizados_pasadas.iterrows():
@@ -25,25 +21,6 @@ for index, row in mecanizados_pasadas.iterrows():
     lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
         tiempos["Tiempo"]
     )
-
-lista_optimizados["Tiempo"] = lista_optimizados["Tiempo"].fillna(0)
-material_agrupado = Programacion_lotes.agrupacion_material(
-    self_programacion, lista_optimizados
-)
-material_agrupado = material_agrupado.drop_duplicates(subset=["id_unico"])
-alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
-material_agrupado_sorted = material_agrupado.sort_values(
-    by="Cantidad_Pinturas", ascending=False
-)
-material_agrupado_sorted = material_agrupado_sorted.reset_index(drop=True)
-Secuencia_Corte = ", ".join(
-    [
-        f"({index+1} - {row['Material']})"
-        for index, row in material_agrupado_sorted.iterrows()
-    ]
-)
-print(Secuencia_Corte)
-
 
 """
 prueba secuenciación cnc
@@ -90,3 +67,4 @@ for idx, grupo in enumerate(secuencia_optimizada):
 """
 fin prueba
 """
+
