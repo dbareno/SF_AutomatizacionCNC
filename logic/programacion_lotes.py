@@ -6,7 +6,6 @@ class Programacion_lotes:
 
     def __init__(self):
 
-
         file_path = "data_loader/Histórico Lotes.xlsx"
         self.lista_corte = pd.read_excel(file_path, sheet_name="Lotes")
         file_path = "data_loader/ordenes_optimizadas.xlsx"
@@ -16,6 +15,8 @@ class Programacion_lotes:
         self.self_sql = SqlUtilities()
         query = "SELECT * FROM SF_TiemposMecanizado"
         self.auxiliar_mecanizado = SqlUtilities.get_database_sf(query)
+        file_path = "data_loader/SF_Tabla_Area_Cristal.xlsx"
+        self.lista_cristal = pd.read_excel(file_path)
 
     def tratamiento_datos_historico_lotes(self):
 
@@ -119,56 +120,126 @@ class Programacion_lotes:
         self.zfer_exploid.rename(columns={"Area_y": "AREA"}, inplace=True)
 
         return self.zfer_exploid
-    
-    
-    def asignacion_laminas(lista_optimizados):
-        laminas_corte = []
-        lamina = []
-        count_grandes = 0
-        count_pequenas = 0
-        count_familia = {}
-        material = set()
-        cant_max = {"Bajo" : 32, "V" : 15, "X5" : 12, "Alto" : 10, "Particion_bajo" : 26, "Particion_x5" : 24,
-                    "Proyecto_V": 35, "Proyecto_alto" : 15, "Proyecto_alto_TQ" : 17, "Proyecto_especial" : 16}
-        completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
-        desfases = {"Bajo" : 5, "V" : 3, "X5" : 6, "Particion_bajo" : 4, "Particion_x5" : 5, "Proyecto_V": 5,
-                    "Proyecto_alto_TQ" : 6}
-        
-        """      
-        for _, row in lista_optimizados.iterrows():
-            familia = row['Familia']
-            if familia not in count_familia:
-                count_familia[familia] = 0
-    
-            #Verificar proporciones y limites por familia
-            if row['Tamano'] == 'GRANDE' and count_grandes / (count_grandes + count_pequenas) < 0.2:
-                count_grandes += 1
-                lamina.append(row)
-                count_familia[familia] += 1
-                material.add(row['Material'])
-            elif row['Tamano'] == 'PEQUENA' and count_pequenas / (count_grandes + count_pequenas) < 0.8:
-                count_pequenas += 1
-                lamina.append(row)
-                count_familia[familia] += 1
-                material.add(row['Material'])
-            else:
-            #Verificar si el lite se puede agregar dependiendo de la restricciones de cantidad por familia y tamaño
-                if count_familia[familia] < cant_max and row['Material'] in material:
-                    lamina.append(row)
-                    count_familia[familia] += 1
-                    if row['Tamano'] == 'GRANDE':
-                        count_grandes += 1
-                    else:
-                        count_pequenas += 1
-                else:
-                #Empezar una nueva lámina
-                    laminas_corte.append(lamina)
-                    lamina = [row]
-                    count_grandes = 1 if row['Tamano'] == 'GRANDE' else 0
-                    count_pequenas = 1 if row['Tamano'] == 'PEQUENA' else 0
-                    count_familia = {familia: 1}
-                    material = {row['Material']}
-    
-        laminas_corte.append(lamina)
-        return laminas_corte
-        """
+
+    def agrupacion_material(self, lista_optimizada):
+        self.count_familia = {}
+        self.material = set()
+        self.cant_max = {
+            "Bajo": 32,
+            "V": 15,
+            "X5": 12,
+            "Alto": 10,
+            "Particion_bajo": 26,
+            "Particion_x5": 24,
+            "Proyecto_V": 35,
+            "Proyecto_alto": 15,
+            "Proyecto_alto_TQ": 17,
+            "Proyecto_especial": 16,
+        }
+        self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
+        self.desfases = {
+            "Bajo": 5,
+            "V": 3,
+            "X5": 6,
+            "Particion_bajo": 4,
+            "Particion_x5": 5,
+            "Proyecto_V": 5,
+            "Proyecto_alto_TQ": 6,
+        }
+        self.lista_agrupada = (
+            lista_optimizada.groupby("Material")["id_unico"].apply(list).reset_index()
+        )
+        conteo = (
+            lista_optimizada.groupby("Material").size().reset_index(name="Cantidad")
+        )
+        self.lista_agrupada = self.lista_agrupada.merge(conteo, on="Material")
+        conteo_mecanizado = (
+            lista_optimizada[lista_optimizada["Operacion1"] == "MECANIZADO"]
+            .groupby("Material")
+            .size()
+            .reset_index(name="Cantidad_Mecanizados")
+        )
+        self.lista_agrupada = self.lista_agrupada.merge(
+            conteo_mecanizado, on="Material", how="left"
+        )
+        self.lista_agrupada["Cantidad_Mecanizados"] = (
+            self.lista_agrupada["Cantidad_Mecanizados"].fillna(0).astype(int)
+        )
+        conteo_pinturas = (
+            lista_optimizada[lista_optimizada["Operacion2"] == "VITRIFICADO"]
+            .groupby("Material")
+            .size()
+            .reset_index(name="Cantidad_Pinturas")
+        )
+        self.lista_agrupada = self.lista_agrupada.merge(
+            conteo_pinturas, on="Material", how="left"
+        )
+        self.lista_agrupada["Cantidad_Pinturas"] = (
+            self.lista_agrupada["Cantidad_Pinturas"].fillna(0).astype(int)
+        )
+        conteo_grandes = (
+            lista_optimizada[lista_optimizada["Tamano"] == "GRANDE"]
+            .groupby("Material")
+            .size()
+            .reset_index(name="Cantidad_grandes")
+        )
+        self.lista_agrupada = self.lista_agrupada.merge(
+            conteo_grandes, on="Material", how="left"
+        )
+        self.lista_agrupada["Cantidad_Grandes"] = (
+            self.lista_agrupada["Cantidad_Grandes"].fillna(0).astype(int)
+        )
+        conteo_pequenas = (
+            lista_optimizada[lista_optimizada["Tamano"] == "PEQUENA"]
+            .groupby("Material")
+            .size()
+            .reset_index(name="Cantidad_Pequenas")
+        )
+        self.lista_agrupada = self.lista_agrupada.merge(
+            conteo_pequenas, on="Material", how="left"
+        )
+        self.lista_agrupada["Cantidad_Pequenas"] = (
+            self.lista_agrupada["Cantidad_Pequenas"].fillna(0).astype(int)
+        )
+        self.lista_agrupada["Relacion_Grandes"] = (
+            self.lista_agrupada["Cantidad_Grandes"] / self.lista_agrupada["Cantidad"]
+        )
+        self.lista_agrupada["Relacion_Pequenas"] = (
+            self.lista_agrupada["Cantidad_Pequenas"] / self.lista_agrupada["Cantidad"]
+        )
+        area_total = lista_optimizada.groupby("Material")["AREA"].sum().reset_index()
+        self.lista_agrupada = self.lista_agrupada.merge(
+            area_total, on="Material", how="left"
+        )
+        self.lista_agrupada["Area_Total"] = (
+            self.lista_agrupada["Area_total"].fillna(0).astype(int)
+        )
+        self.lista_agrupada = self.lista_agrupada.merge(
+            self.lista_cristal, left_on="Material", right_on="material2", how="left"
+        )
+        self.lista_agrupada.drop(
+            columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True
+        )
+
+        return self.lista_agrupada
+
+    def evaluar_optimizaciones(self):
+        alertas = []
+        condicion1 = self.lista_agrupada[
+            self.lista_agrupada["Relacion_Pequenas"] < 0.75
+        ]
+        for index, row in condicion1.iterrows():
+            mensaje = f"Alerta: El material {row['Material']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']})"
+            alertas.append(mensaje)
+
+        # Evaluar 'Cantidad_Cristal'
+        condicion2 = self.lista_agrupada[
+            (self.lista_agrupada["Cantidad_Cristal"] < 2)
+            & ((self.lista_agrupada["Cantidad_Cristal"] % 1) < 0.5)
+        ]
+        for index, row in condicion2.iterrows():
+            porcentaje = row['Cantidad_Cristal'] % 1
+            mensaje = f"Alerta: El material {row['Material']} tiene una cantidad de cristales menor a 2 con optimización menor al ({porcentaje}%)"
+            alertas.append(mensaje)
+
+        return alertas
