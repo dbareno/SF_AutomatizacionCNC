@@ -289,5 +289,5 @@ class Programacion_lotes:
             porcentaje = row["Cantidad_cristales"] % 1
             mensaje = f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de cristales menor a 2 con optimización de {porcentaje*100}%"
             alertas.append(mensaje)
-
+            
         return alertas
