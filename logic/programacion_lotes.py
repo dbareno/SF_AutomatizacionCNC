@@ -239,7 +239,7 @@ class Programacion_lotes:
         ]
         for index, row in condicion2.iterrows():
             porcentaje = row['Cantidad_cristales'] % 1
-            mensaje = f"Alerta: El material {row['Material']} tiene una cantidad de cristales menor a 2 con optimización menor al ({porcentaje}%)"
+            mensaje = f"Alerta: El material {row['Material']} tiene una cantidad de cristales menor a 2 con optimización menor al {porcentaje*100}%"
             alertas.append(mensaje)
 
         return alertas
