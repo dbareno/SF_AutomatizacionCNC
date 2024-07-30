@@ -21,6 +21,10 @@ for index, row in mecanizados_pasadas.iterrows():
     lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
         tiempos["Tiempo"]
     )
+    
+agrupacion_materiales = Programacion_lotes.agrupacion_material(self_programacion, lista_optimizados)
+alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
+print(alertas)
 
 """
 prueba secuenciación cnc
@@ -30,7 +34,6 @@ prueba secuenciación cnc
 secuencia_optimizada = T_secuencia.optimizar(
     self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
 )
-
 
 for i, elemento in enumerate(secuencia_optimizada):
     print(f"CNC {i+1}")
