@@ -22,6 +22,11 @@ for index, row in mecanizados_pasadas.iterrows():
         tiempos["Tiempo"]
     )
 
+lista_agrupada = Programacion_lotes.agrupacion_material(
+    self_programacion, lista_optimizados
+)
+alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
+
 """
 prueba secuenciación cnc
 
@@ -67,4 +72,3 @@ for idx, grupo in enumerate(secuencia_optimizada):
 """
 fin prueba
 """
-

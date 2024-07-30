@@ -6,7 +6,6 @@ class Programacion_lotes:
 
     def __init__(self):
 
-
         file_path = "data_loader/Histórico Lotes.xlsx"
         self.lista_corte = pd.read_excel(file_path, sheet_name="Lotes")
         file_path = "data_loader/ordenes_optimizadas.xlsx"
@@ -124,7 +123,6 @@ class Programacion_lotes:
         return self.zfer_exploid
 
     def agrupacion_material(self, lista_optimizada):
-        self.count_familia = {}
         self.material = set()
         self.cant_max = {
             "Bajo": 32,
@@ -148,70 +146,39 @@ class Programacion_lotes:
             "Proyecto_V": 5,
             "Proyecto_alto_TQ": 6,
         }
+        familia_por_material = (
+            lista_optimizada.groupby(["Material", "Familia"])
+            .size()
+            .reset_index(name="count")
+        )
+        self.lista_agrupada = pd.DataFrame(
+            familia_por_material, columns=["Material", "Familia"]
+        )
         self.lista_agrupada = (
-            lista_optimizada.groupby("Material")["id_unico"].apply(list).reset_index()
-        )
-        conteo = (
-            lista_optimizada.groupby("Material").size().reset_index(name="Cantidad")
-        )
-        self.lista_agrupada = self.lista_agrupada.merge(conteo, on="Material")
-        conteo_mecanizado = (
-            lista_optimizada[lista_optimizada["Operacion1"] == "MECANIZADO"]
-            .groupby("Material")
-            .size()
-            .reset_index(name="Cantidad_Mecanizados")
-        )
-        self.lista_agrupada = self.lista_agrupada.merge(
-            conteo_mecanizado, on="Material", how="left"
-        )
-        self.lista_agrupada["Cantidad_Mecanizados"] = (
-            self.lista_agrupada["Cantidad_Mecanizados"].fillna(0).astype(int)
-        )
-        conteo_pinturas = (
-            lista_optimizada[lista_optimizada["Operacion2"] == "VITRIFICADO"]
-            .groupby("Material")
-            .size()
-            .reset_index(name="Cantidad_Pinturas")
-        )
-        self.lista_agrupada = self.lista_agrupada.merge(
-            conteo_pinturas, on="Material", how="left"
-        )
-        self.lista_agrupada["Cantidad_Pinturas"] = (
-            self.lista_agrupada["Cantidad_Pinturas"].fillna(0).astype(int)
-        )
-        conteo_grandes = (
-            lista_optimizada[lista_optimizada["Tamano"] == "GRANDE"]
-            .groupby("Material")
-            .size()
-            .reset_index(name="Cantidad_Grandes")
-        )
-        self.lista_agrupada = self.lista_agrupada.merge(
-            conteo_grandes, on="Material", how="left"
-        )
-        self.lista_agrupada["Cantidad_Grandes"] = (
-            self.lista_agrupada["Cantidad_Grandes"].fillna(0).astype(int)
-        )
-        conteo_pequenas = (
-            lista_optimizada[lista_optimizada["Tamano"] == "PEQUENA"]
-            .groupby("Material")
-            .size()
-            .reset_index(name="Cantidad_Pequenas")
-        )
-        self.lista_agrupada = self.lista_agrupada.merge(
-            conteo_pequenas, on="Material", how="left"
-        )
-        self.lista_agrupada["Cantidad_Pequenas"] = (
-            self.lista_agrupada["Cantidad_Pequenas"].fillna(0).astype(int)
+            lista_optimizada.groupby(["Material", "Familia"])
+            .agg(
+                id_unico=("id_unico", list),
+                Cantidad_Ordenes=("Orden", lambda x: len(set(x))),
+                Cantidad_Lites=("id_unico", "size"),
+                Cantidad_Mecanizados=(
+                    "Operacion1",
+                    lambda x: (x == "MECANIZADO").sum(),
+                ),
+                Cantidad_Paquetes=("Operacion2", lambda x: (x != "VITRIFICADO").sum()),
+                Cantidad_Pinturas=("Operacion2", lambda x: (x == "VITRIFICADO").sum()),
+                Cantidad_Grandes=("Tamano", lambda x: (x == "GRANDE").sum()),
+                Cantidad_Pequenas=("Tamano", lambda x: (x == "PEQUENA").sum()),
+                AREA=("AREA", "sum"),
+            )
+            .reset_index()
         )
         self.lista_agrupada["Relacion_Grandes"] = (
-            self.lista_agrupada["Cantidad_Grandes"] / self.lista_agrupada["Cantidad"]
+            self.lista_agrupada["Cantidad_Grandes"]
+            / self.lista_agrupada["Cantidad_Lites"]
         )
         self.lista_agrupada["Relacion_Pequenas"] = (
-            self.lista_agrupada["Cantidad_Pequenas"] / self.lista_agrupada["Cantidad"]
-        )
-        area_total = lista_optimizada.groupby("Material")["AREA"].sum().reset_index()
-        self.lista_agrupada = self.lista_agrupada.merge(
-            area_total, on="Material", how="left"
+            self.lista_agrupada["Cantidad_Pequenas"]
+            / self.lista_agrupada["Cantidad_Lites"]
         )
         self.lista_agrupada = self.lista_agrupada.merge(
             self.lista_cristal, left_on="Material", right_on="material2", how="left"
@@ -219,28 +186,36 @@ class Programacion_lotes:
         self.lista_agrupada.drop(
             columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True
         )
-        self.lista_agrupada['Cantidad_cristales']=self.lista_agrupada['AREA']/(self.lista_agrupada['MEDIDA']*0.85)
+        self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
+            self.lista_agrupada["MEDIDA"] * 0.85
+        )
+        self.lista_agrupada.drop_duplicates(
+            subset="id_unico", keep="first", inplace=True
+        )
 
         return self.lista_agrupada
 
     def evaluar_optimizaciones(self):
         alertas = []
+
+        # Evaluar Familias
+        condicion0 = 1
+        # Evaluar relacion de piezas pequeñas y piezas grandes
         condicion1 = self.lista_agrupada[
             self.lista_agrupada["Relacion_Pequenas"] < 0.75
         ]
         for index, row in condicion1.iterrows():
-            mensaje = f"Alerta: El material {row['Material']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']})"
+            mensaje = f"Alerta: El material {row['Material']} de la familia {row['Familia']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']})"
             alertas.append(mensaje)
 
-        # Evaluar 'Cantidad_Cristal'
+        # Evaluar Cantidad Cristal para corte
         condicion2 = self.lista_agrupada[
             (self.lista_agrupada["Cantidad_cristales"] < 2)
             & ((self.lista_agrupada["Cantidad_cristales"] % 1) < 0.5)
         ]
         for index, row in condicion2.iterrows():
-            porcentaje = row['Cantidad_cristales'] % 1
-            mensaje = f"Alerta: El material {row['Material']} tiene una cantidad de cristales menor a 2 con optimización menor al ({porcentaje}%)"
+            porcentaje = row["Cantidad_cristales"] % 1
+            mensaje = f"Alerta: El material {row['Material']} de la familia {row['Familia']} tiene una cantidad de cristales menor a 2 con optimización de {porcentaje*100}%"
             alertas.append(mensaje)
 
         return alertas
-
