@@ -1,5 +1,6 @@
 from utilities.sql_utilities import SqlUtilities
 import pandas as pd
+import numpy as np
 
 
 class Programacion_lotes:
@@ -15,9 +16,37 @@ class Programacion_lotes:
         self.self_sql = SqlUtilities()
         query = "SELECT * FROM SF_TiemposMecanizado"
         self.auxiliar_mecanizado = SqlUtilities.get_database_sf(query)
-
         file_path = "data_loader/SF_Tabla_Area_Cristal.xlsx"
         self.lista_cristal = pd.read_excel(file_path)
+        file_path = "data_loader/Cliente_Proyectos.xlsx"
+        self.lista_proyectos = pd.read_excel(file_path)
+
+    def asignar_tipo_familia(self, row):
+        if row["Mercado"] == "Benteler":
+            if row["PlanCurve"] == "CURVE":
+                return "C.x5"
+            else:
+                return "P.x5"
+        elif row["PlanCurve"] == "CURVE":
+            if row["Familia"] == "BAJO":
+                return "C.nB"
+            elif row["Familia"] == "V":
+                return "C.nV"
+            elif row["Familia"] == "ALTO":
+                return "C.nA"
+        elif row["PlanCurve"] == "FLAT":
+            if row["proyecto"] == "proyecto":
+                if row["TempladoQuimico"] == True:
+                    return "P.nAProyTQ"
+                elif row["Familia"] == "ALTO":
+                    return "P.nAProy"
+                else:
+                    return "P.nVProy"
+            elif row["Familia"] == "ALTO":
+                return "P.Esp"
+            else:
+                return "P.partBoV"
+        return np.nan
 
     def tratamiento_datos_historico_lotes(self):
 
@@ -84,6 +113,11 @@ class Programacion_lotes:
                 "ColorTOC",
                 "CantHerramental",
                 "ClaveModelo",
+                "Mercado",
+                "PlanCurve",
+                "TempladoQuimico",
+                "Cliente",
+                "ClienteDespacho",
                 "Material",
                 "Largo_y",
                 "Ancho",
@@ -100,6 +134,34 @@ class Programacion_lotes:
                 "C_CantoP",
             ]
         ]
+        self.zfer_exploid["Cliente_Despacho"] = self.zfer_exploid.apply(
+            lambda row: (
+                row["ClienteDespacho"]
+                if pd.notna(row["ClienteDespacho"]) and row["ClienteDespacho"] != ""
+                else row["Cliente"]
+            ),
+            axis=1,
+        )
+        self.zfer_exploid = self.zfer_exploid.merge(
+            self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
+            on="Cliente_Despacho",
+            how="left",
+        )
+        self.zfer_exploid["Tipo_Familia"] = self.zfer_exploid.apply(
+            self.asignar_tipo_familia, axis=1
+        )
+        self.zfer_exploid.drop(
+            columns=[
+                "Familia",
+                "Mercado",
+                "PlanCurve",
+                "TempladoQuimico",
+                "Cliente",
+                "ClienteDespacho",
+                "proyecto",
+            ],
+            inplace=True,
+        )
         self.zfer_exploid["C_Notch"] = 0
         self.zfer_exploid["C_Perforaciones"] = 0
         self.zfer_exploid["ZFER"] = self.zfer_exploid["ZFER"].astype(int).astype(str)
@@ -125,10 +187,10 @@ class Programacion_lotes:
     def agrupacion_material(self, lista_optimizada):
         self.material = set()
         self.cant_max = {
-            "Bajo": 32,
+            "BAJO": 32,
             "V": 15,
             "X5": 12,
-            "Alto": 10,
+            "ALTO": 10,
             "Particion_bajo": 26,
             "Particion_x5": 24,
             "Proyecto_V": 35,
@@ -147,15 +209,15 @@ class Programacion_lotes:
             "Proyecto_alto_TQ": 6,
         }
         familia_por_material = (
-            lista_optimizada.groupby(["Material", "Familia"])
+            lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"])
             .size()
             .reset_index(name="count")
         )
         self.lista_agrupada = pd.DataFrame(
-            familia_por_material, columns=["Material", "Familia"]
+            familia_por_material, columns=["Material", "Tipo_Familia", "Operacion2"]
         )
         self.lista_agrupada = (
-            lista_optimizada.groupby(["Material", "Familia"])
+            lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"])
             .agg(
                 id_unico=("id_unico", list),
                 Cantidad_Ordenes=("Orden", lambda x: len(set(x))),
@@ -164,8 +226,6 @@ class Programacion_lotes:
                     "Operacion1",
                     lambda x: (x == "MECANIZADO").sum(),
                 ),
-                Cantidad_Paquetes=("Operacion2", lambda x: (x != "VITRIFICADO").sum()),
-                Cantidad_Pinturas=("Operacion2", lambda x: (x == "VITRIFICADO").sum()),
                 Cantidad_Grandes=("Tamano", lambda x: (x == "GRANDE").sum()),
                 Cantidad_Pequenas=("Tamano", lambda x: (x == "PEQUENA").sum()),
                 AREA=("AREA", "sum"),
@@ -192,20 +252,32 @@ class Programacion_lotes:
         self.lista_agrupada.drop_duplicates(
             subset="id_unico", keep="first", inplace=True
         )
+        self.lista_agrupada.rename(
+            columns={"Operacion2": "Pintura/Paquete"}, inplace=True
+        )
+        self.lista_agrupada["Pintura/Paquete"] = self.lista_agrupada[
+            "Pintura/Paquete"
+        ].apply(
+            lambda x: (
+                "PINTURA"
+                if x == "VITRIFICADO"
+                else ("PAQUETE" if pd.isna(x) or x == "" else x)
+            )
+        )
 
         return self.lista_agrupada
 
     def evaluar_optimizaciones(self):
         alertas = []
 
-        # Evaluar Familias
+        # Evaluar ordenes por material
         condicion0 = 1
         # Evaluar relacion de piezas pequeñas y piezas grandes
         condicion1 = self.lista_agrupada[
             self.lista_agrupada["Relacion_Pequenas"] < 0.75
         ]
         for index, row in condicion1.iterrows():
-            mensaje = f"Alerta: El material {row['Material']} de la familia {row['Familia']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']})"
+            mensaje = f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']})"
             alertas.append(mensaje)
 
         # Evaluar Cantidad Cristal para corte
@@ -215,7 +287,7 @@ class Programacion_lotes:
         ]
         for index, row in condicion2.iterrows():
             porcentaje = row["Cantidad_cristales"] % 1
-            mensaje = f"Alerta: El material {row['Material']} de la familia {row['Familia']} tiene una cantidad de cristales menor a 2 con optimización de {porcentaje*100}%"
+            mensaje = f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de cristales menor a 2 con optimización de {porcentaje*100}%"
             alertas.append(mensaje)
 
         return alertas
