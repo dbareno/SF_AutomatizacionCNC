@@ -14,7 +14,6 @@ lista_pinturas = lista_optimizados[lista_optimizados["Operacion2"] == "VITRIFICA
 lista_mecanizados = lista_mecanizados.reset_index(drop=True)
 lista_pinturas = lista_pinturas.reset_index(drop=True)
 mecanizados_pasadas = Functions.agregar_pasadas(self_functions, lista_mecanizados)
-cantidad_ordenes_global = lista_optimizados["Orden"].nunique()
 for index, row in mecanizados_pasadas.iterrows():
     id_unico = row["id_unico"]
     tiempos = Functions.tiempo_acabado(self_functions, row)
@@ -24,7 +23,6 @@ for index, row in mecanizados_pasadas.iterrows():
     
 agrupacion_materiales = Programacion_lotes.agrupacion_material(self_programacion, lista_optimizados)
 alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
-print(alertas)
 
 lista_agrupada = Programacion_lotes.agrupacion_material(
     self_programacion, lista_optimizados
@@ -45,6 +43,18 @@ orden_corte = "El orden que se debe cortar este frente de carga es: "
 for _, row in lista_agrupada_sorted.iterrows():
     orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']}, "
 orden_corte = orden_corte.rstrip(", ")
+mecanizados = lista_mecanizados.groupby(['Material', 'Tipo_Familia'])['Tiempo'].sum().reset_index()
+lista_agrupada_sorted = pd.merge(
+    lista_agrupada_sorted,
+    mecanizados,
+    on=['Material', 'Tipo_Familia'],
+    how='left'
+)
+lista_agrupada_sorted["Desfase"] = lista_agrupada_sorted.apply(lambda row:  Programacion_lotes.obtener_desfase(row["Tipo_Familia"], row["Pintura/Paquete"], self_programacion.desfases), axis = 1)
+
+
+
+
 """
 prueba secuenciación cnc
 
@@ -57,10 +67,11 @@ secuencia_optimizada = T_secuencia.optimizar(
 for i, elemento in enumerate(secuencia_optimizada):
     print(f"CNC {i+1}")
     print(len(elemento))
-    zfers = [grupo["ZFER"] for grupo in secuencia_optimizada[i]]
+    orden = [grupo["Orden"] for grupo in secuencia_optimizada[i]]
+    clave_modelo = [grupo["ClaveModelo"] for grupo in secuencia_optimizada[i]]
     perimetro = [grupo["Perimetro"] for grupo in secuencia_optimizada[i]]
     clase = [grupo["PartShort"] for grupo in secuencia_optimizada[i]]
-    print(f"{zfers} con perimetro {perimetro} y de clase {clase}")
+    print(f"{orden} de la clave modelo {clave_modelo} con perimetro {perimetro} y de clase {clase}")
     tiempos = [grupo["Tiempo"] for grupo in secuencia_optimizada[i]]
     print(f"tiempos de mecanizado del grupo por lite en orden {tiempos}")
 
