@@ -10,14 +10,9 @@ self_programacion = Programacion_lotes()
 self_functions = Functions()
 
 print("Tratamiento de datos")
-lista_optimizados = Programacion_lotes.tratamiento_datos_optimizados(self_programacion)
-lista_optimizados = lista_optimizados.reset_index(drop=True)
-lista_mecanizados = lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
-lista_pinturas = lista_optimizados[lista_optimizados["Operacion2"] == "VITRIFICADO"]
-lista_mecanizados = lista_mecanizados.reset_index(drop=True)
-lista_pinturas = lista_pinturas.reset_index(drop=True)
+lista_optimizados, lista_mecanizados, lista_pinturas = Programacion_lotes.tratamiento_datos_optimizados(self_programacion)
 
-print("Asignando operaciones por lite")
+print("Asignando operaciones y tiempos por lite")
 mecanizados_pasadas = Functions.agregar_pasadas(self_functions, lista_mecanizados)
 for index, row in mecanizados_pasadas.iterrows():
     id_unico = row["id_unico"]
@@ -25,11 +20,11 @@ for index, row in mecanizados_pasadas.iterrows():
     lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
         tiempos["Tiempo"]
     )
+
 print("Agrupando ordenes por materiales")
 agrupacion_materiales = Programacion_lotes.agrupacion_material(
     self_programacion, lista_optimizados
 )
-alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
 lista_agrupada = Programacion_lotes.agrupacion_material(
     self_programacion, lista_optimizados
 )
@@ -42,31 +37,12 @@ lista_agrupada_sorted = lista_agrupada.sort_values(
         True,
         False,
     ],  # Primero por 'Pintura/Paquete' en orden ascendente, luego por 'Cantidad_Mecanizados' en orden descendente
-)
-lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
-orden_corte = "El orden que se debe cortar este frente de carga es: "
-for _, row in lista_agrupada_sorted.iterrows():
-    orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']}, "
-orden_corte = orden_corte.rstrip(", ")
-
-lista_agrupada = Programacion_lotes.agrupacion_material(
-    self_programacion, lista_optimizados
 )
 
 print("Generando alertas para optimización de material")
 alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
 
 print("Generando secuencia para corte de lote")
-lista_agrupada["Pintura/Paquete"] = pd.Categorical(
-    lista_agrupada["Pintura/Paquete"], categories=["PINTURA", "PAQUETE"], ordered=True
-)
-lista_agrupada_sorted = lista_agrupada.sort_values(
-    by=["Pintura/Paquete", "Cantidad_Mecanizados"],
-    ascending=[
-        True,
-        False,
-    ],  # Primero por 'Pintura/Paquete' en orden ascendente, luego por 'Cantidad_Mecanizados' en orden descendente
-)
 lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
 orden_corte = "El orden que se debe cortar este frente de carga es: "
 for _, row in lista_agrupada_sorted.iterrows():

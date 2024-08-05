@@ -195,8 +195,13 @@ class Programacion_lotes:
         self.zfer_exploid.rename(columns={"Largo_y": "LARGO"}, inplace=True)
         self.zfer_exploid.rename(columns={"Ancho": "ANCHO"}, inplace=True)
         self.zfer_exploid.rename(columns={"Area_y": "AREA"}, inplace=True)
+        self.zfer_exploid = self.zfer_exploid.reset_index(drop = True)
+        zfer_exploid_mecanizados = self.zfer_exploid[self.zfer_exploid["Operacion1"] == "MECANIZADO"]
+        zfer_exploid_mecanizados = zfer_exploid_mecanizados.reset_index(drop=True)
+        zfer_exploid_pinturas = self.zfer_exploid[self.zfer_exploid["Operacion2"] == "VITRIFICADO"]
+        zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
 
-        return self.zfer_exploid
+        return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas
 
     def agrupacion_material(self, lista_optimizada):
         self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
