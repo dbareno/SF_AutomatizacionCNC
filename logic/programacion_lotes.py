@@ -4,7 +4,6 @@ import numpy as np
 from datetime import datetime, timedelta
 
 
-
 class Programacion_lotes:
 
     def __init__(self):
@@ -35,9 +34,9 @@ class Programacion_lotes:
             "P.nAProy": 0,
             "P.nAProyTQ": 6,
             "P.Esp": 0,
-        } #convertirlo en lectura excel
+        }  # convertirlo en lectura excel
         file_path = "data_loader/SF_Tiempos_Desfase.xlsx"
-        self.lista_desfase = pd.read_excel(file_path, sheet_name = 'Lite')
+        self.lista_desfase = pd.read_excel(file_path, sheet_name="Lite")
 
     def asignar_tipo_familia(self, row):
         if row["Mercado"] == "Benteler":
@@ -65,7 +64,6 @@ class Programacion_lotes:
             else:
                 return "P.partBoV"
         return np.nan
-
 
     def asignar_tipo_familia(self, row):
         if row["Mercado"] == "Benteler":
@@ -95,7 +93,6 @@ class Programacion_lotes:
         return np.nan
 
     def tratamiento_datos_historico_lotes(self):
-        
         """fecha_actual = datetime.now()
         fecha_anterior = (fecha_actual - timedelta(days = 1)).replace(hour=0, minute=0, second=0, microsecond=0)
         fecha_prueba = (fecha_actual - timedelta(days = 18)).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -104,7 +101,8 @@ class Programacion_lotes:
         self.plan_lotes.rename(columns={"Prioridad" : "PRIORIDAD"}, inplace = True)
         self.lista_corte = self.lista_corte.astype(str).dropna(subset="PRIORIDAD")
         self.plan_lotes = self.plan_lotes.astype(str)
-        lotes_merged = pd.merge(self.plan_lotes, self.lista_corte, on='PRIORIDAD', how='inner')"""
+        lotes_merged = pd.merge(self.plan_lotes, self.lista_corte, on='PRIORIDAD', how='inner')
+        """
 
     def tratamiento_datos_optimizados(self):
 
@@ -197,11 +195,15 @@ class Programacion_lotes:
         self.zfer_exploid.rename(columns={"Largo_y": "LARGO"}, inplace=True)
         self.zfer_exploid.rename(columns={"Ancho": "ANCHO"}, inplace=True)
         self.zfer_exploid.rename(columns={"Area_y": "AREA"}, inplace=True)
+        self.zfer_exploid = self.zfer_exploid.reset_index(drop = True)
+        zfer_exploid_mecanizados = self.zfer_exploid[self.zfer_exploid["Operacion1"] == "MECANIZADO"]
+        zfer_exploid_mecanizados = zfer_exploid_mecanizados.reset_index(drop=True)
+        zfer_exploid_pinturas = self.zfer_exploid[self.zfer_exploid["Operacion2"] == "VITRIFICADO"]
+        zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
 
-        return self.zfer_exploid
+        return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas
 
-
-    def agrupacion_material(self, lista_optimizada):        
+    def agrupacion_material(self, lista_optimizada):
         self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
         familia_por_material = (
             lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"])
@@ -239,7 +241,7 @@ class Programacion_lotes:
             self.lista_cristal, left_on="Material", right_on="material2", how="left"
         )
         self.lista_agrupada.drop(
-            columns=["material2","COD MATERIAL", "MATERIAL"], inplace=True
+            columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True
         )
         self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
             self.lista_agrupada["MEDIDA"] * 0.85
@@ -297,13 +299,19 @@ class Programacion_lotes:
         }
         # Evaluar piezas por familia
         for tipo_familia, max_value in cant_max.items():
-            self.zfer_exploid = self.zfer_exploid[self.zfer_exploid['Tipo_Familia'].str.contains(tipo_familia, na=False)]#Filtrar DF y obtener coincidencias de familia          
-            if not self.zfer_exploid.empty:#Si hay coincidencias verificar cantidades
-                cantidad_ordenes_familia = self.zfer_exploid['Orden'].nunique()
+            self.zfer_exploid = self.zfer_exploid[
+                self.zfer_exploid["Tipo_Familia"].str.contains(tipo_familia, na=False)
+            ]  # Filtrar DF y obtener coincidencias de familia
+            if not self.zfer_exploid.empty:  # Si hay coincidencias verificar cantidades
+                cantidad_ordenes_familia = self.zfer_exploid["Orden"].nunique()
                 if cantidad_ordenes_familia < max_value:
-                    alertas.append(f"Alerta: {tipo_familia} tiene menos órdenes ({cantidad_ordenes_familia}) que el valorideal ({max_value}).")
+                    alertas.append(
+                        f"Alerta: {tipo_familia} tiene menos órdenes ({cantidad_ordenes_familia}) que el valorideal ({max_value})."
+                    )
                 elif cantidad_ordenes_familia > max_value:
-                    alertas.append(f"Alerta: {tipo_familia} tiene más órdenes ({cantidad_ordenes_familia}) que el valor ideal ({max_value}).")                    
+                    alertas.append(
+                        f"Alerta: {tipo_familia} tiene más órdenes ({cantidad_ordenes_familia}) que el valor ideal ({max_value})."
+                    )
         # Evaluar relacion de piezas pequeñas y piezas grandes
         condicion1 = self.lista_agrupada[
             self.lista_agrupada["Relacion_Pequenas"] < 0.75
@@ -321,11 +329,12 @@ class Programacion_lotes:
             porcentaje = row["Cantidad_cristales"] % 1
             mensaje = f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de cristales menor a 2 con optimización de {porcentaje*100}%"
             alertas.append(mensaje)
-            
+
         return alertas
-      
+
     def obtener_desfase(tipo_familia, tipo_pintura_paquete, desfases_dict):
         if tipo_pintura_paquete == "PINTURA":
-            return desfases_dict.get(tipo_familia, 0)  # Retorna 0 si el tipo de familia no está en el diccionario
+            return desfases_dict.get(
+                tipo_familia, 0
+            )  # Retorna 0 si el tipo de familia no está en el diccionario
         return 0  # No aplica desfase si no es pintura
-

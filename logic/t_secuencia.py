@@ -38,7 +38,7 @@ class T_secuencia:
                 "C_Chaflan": 30,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT" : 0
+                "V_EXT": 0,
             },
             "M23": {
                 "C_CantoC": 100,
@@ -47,7 +47,7 @@ class T_secuencia:
                 "C_Chaflan": 30,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT" : 100
+                "V_EXT": 100,
             },
             "M35": {
                 "C_CantoC": 100,
@@ -56,7 +56,7 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT" : 100
+                "V_EXT": 100,
             },
             "M33_5A": {
                 "C_CantoC": 100,
@@ -65,7 +65,7 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT" : 100
+                "V_EXT": 100,
             },
             "M33_5B": {
                 "C_CantoC": 100,
@@ -74,7 +74,7 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT" : 100
+                "V_EXT": 100,
             },
             "M33_5C": {
                 "C_CantoC": 100,
@@ -83,10 +83,10 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT" : 100
+                "V_EXT": 100,
             },
         }
-    
+
     def obtener_maquina_optima(self, cristal):
 
         columnas_operaciones = [
@@ -99,7 +99,7 @@ class T_secuencia:
             "C_CantoP",
             "C_Notch",
             "C_Perforaciones",
-            "V_EXT"
+            "V_EXT",
         ]
 
         for i, maquina in enumerate(self.cncs):
@@ -253,8 +253,6 @@ class T_secuencia:
 
         return valor_objetivo
 
-
-
     def optimizar(self, lites, iteraciones=5):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
@@ -329,37 +327,42 @@ class T_secuencia:
         )  # +2 porque np.diff reduce el tamaño dos veces
 
         return optimal_k
-    
+
     def secuencia_cnc_optimizada(self, secuencia_optimizada):
         df_list = []
-        with pd.ExcelWriter('Asignacion_CNC.xlsx') as writer:
+        with pd.ExcelWriter("Asignacion_CNC.xlsx") as writer:
             for i, elemento in enumerate(secuencia_optimizada):
                 cnc_name = self.cncs[i]["CNC"]
                 # Extraer los datos de cada elemento en secuencia_optimizada
                 orden = [grupo["Orden"] for grupo in secuencia_optimizada[i]]
-                clave_modelo = [grupo["ClaveModelo"] for grupo in secuencia_optimizada[i]]
+                clave_modelo = [
+                    grupo["ClaveModelo"] for grupo in secuencia_optimizada[i]
+                ]
                 perimetro = [grupo["Perimetro"] for grupo in secuencia_optimizada[i]]
                 clase = [grupo["PartShort"] for grupo in secuencia_optimizada[i]]
                 tiempos = [grupo["Tiempo"] for grupo in secuencia_optimizada[i]]
-            
+
                 # Calcular la suma de tiempos y el tiempo adicional
                 suma_tiempos = sum(tiempos)
-                tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(self, clase)
+                tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(
+                    self, clase
+                )
                 tiempo_total = suma_tiempos + tiempo_adicional
-            
-                # Crear un DataFrame para el CNC actual
-                df_cnc = pd.DataFrame({
-                    'CNC': cnc_name,
-                    'Orden': orden,
-                    'ClaveModelo': clave_modelo,
-                    'Perimetro': perimetro,
-                    'Clase': clase,
-                    'Tiempo': tiempos,
-                    'SumaTiempos': [suma_tiempos] * len(tiempos),
-                    'TiempoAdicional': [tiempo_adicional] * len(tiempos),
-                    'TiempoTotal': [tiempo_total] * len(tiempos)
-                })
-                
-                df_cnc.to_excel(writer, sheet_name = f'{cnc_name}', index = False)
-                print(f"Hoja de excel para {cnc_name} generado")
 
+                # Crear un DataFrame para el CNC actual
+                df_cnc = pd.DataFrame(
+                    {
+                        "CNC": cnc_name,
+                        "Orden": orden,
+                        "ClaveModelo": clave_modelo,
+                        "Perimetro": perimetro,
+                        "Clase": clase,
+                        "Tiempo": tiempos,
+                        "SumaTiempos": [suma_tiempos] * len(tiempos),
+                        "TiempoAdicional": [tiempo_adicional] * len(tiempos),
+                        "TiempoTotal": [tiempo_total] * len(tiempos),
+                    }
+                )
+
+                df_cnc.to_excel(writer, sheet_name=f"{cnc_name}", index=False)
+                print(f"Hoja de excel para {cnc_name} generado")
