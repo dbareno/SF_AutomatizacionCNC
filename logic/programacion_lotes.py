@@ -4,6 +4,7 @@ import numpy as np
 from datetime import datetime, timedelta
 
 
+
 class Programacion_lotes:
 
     def __init__(self):
@@ -37,6 +38,34 @@ class Programacion_lotes:
         } #convertirlo en lectura excel
         file_path = "data_loader/SF_Tiempos_Desfase.xlsx"
         self.lista_desfase = pd.read_excel(file_path, sheet_name = 'Lite')
+
+    def asignar_tipo_familia(self, row):
+        if row["Mercado"] == "Benteler":
+            if row["PlanCurve"] == "CURVE":
+                return "C.x5"
+            else:
+                return "P.x5"
+        elif row["PlanCurve"] == "CURVE":
+            if row["Familia"] == "BAJO":
+                return "C.nB"
+            elif row["Familia"] == "V":
+                return "C.nV"
+            elif row["Familia"] == "ALTO":
+                return "C.nA"
+        elif row["PlanCurve"] == "FLAT":
+            if row["proyecto"] == "proyecto":
+                if row["TempladoQuimico"] == True:
+                    return "P.nAProyTQ"
+                elif row["Familia"] == "ALTO":
+                    return "P.nAProy"
+                else:
+                    return "P.nVProy"
+            elif row["Familia"] == "ALTO":
+                return "P.Esp"
+            else:
+                return "P.partBoV"
+        return np.nan
+
 
     def asignar_tipo_familia(self, row):
         if row["Mercado"] == "Benteler":
@@ -171,9 +200,9 @@ class Programacion_lotes:
 
         return self.zfer_exploid
 
+
     def agrupacion_material(self, lista_optimizada):        
         self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
-        
         familia_por_material = (
             lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"])
             .size()
@@ -212,6 +241,25 @@ class Programacion_lotes:
         self.lista_agrupada.drop(
             columns=["material2","COD MATERIAL", "MATERIAL"], inplace=True
         )
+        self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
+            self.lista_agrupada["MEDIDA"] * 0.85
+        )
+        self.lista_agrupada.drop_duplicates(
+            subset="id_unico", keep="first", inplace=True
+        )
+        self.lista_agrupada.rename(
+            columns={"Operacion2": "Pintura/Paquete"}, inplace=True
+        )
+        self.lista_agrupada["Pintura/Paquete"] = self.lista_agrupada[
+            "Pintura/Paquete"
+        ].apply(
+            lambda x: (
+                "PINTURA"
+                if x == "VITRIFICADO"
+                else ("PAQUETE" if pd.isna(x) or x == "" else x)
+            )
+        )
+
         self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
             self.lista_agrupada["MEDIDA"] * 0.85
         )
@@ -275,8 +323,9 @@ class Programacion_lotes:
             alertas.append(mensaje)
             
         return alertas
-    
+      
     def obtener_desfase(tipo_familia, tipo_pintura_paquete, desfases_dict):
         if tipo_pintura_paquete == "PINTURA":
             return desfases_dict.get(tipo_familia, 0)  # Retorna 0 si el tipo de familia no está en el diccionario
         return 0  # No aplica desfase si no es pintura
+

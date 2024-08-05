@@ -28,6 +28,21 @@ for index, row in mecanizados_pasadas.iterrows():
 print("Agrupando ordenes por materiales")    
 agrupacion_materiales = Programacion_lotes.agrupacion_material(self_programacion, lista_optimizados)
 alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
+lista_agrupada["Pintura/Paquete"] = pd.Categorical(
+    lista_agrupada["Pintura/Paquete"], categories=["PINTURA", "PAQUETE"], ordered=True
+)
+lista_agrupada_sorted = lista_agrupada.sort_values(
+    by=["Pintura/Paquete", "Cantidad_Mecanizados"],
+    ascending=[
+        True,
+        False,
+    ],  # Primero por 'Pintura/Paquete' en orden ascendente, luego por 'Cantidad_Mecanizados' en orden descendente
+)
+lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
+orden_corte = "El orden que se debe cortar este frente de carga es: "
+for _, row in lista_agrupada_sorted.iterrows():
+    orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']}, "
+orden_corte = orden_corte.rstrip(", ")
 
 lista_agrupada = Programacion_lotes.agrupacion_material(
     self_programacion, lista_optimizados
@@ -66,5 +81,4 @@ secuencia_optimizada = T_secuencia.optimizar(
     self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"])
 print("Asignando lista final de CNC's")
 T_secuencia.secuencia_cnc_optimizada(self_secuencia, secuencia_optimizada)
-
 
