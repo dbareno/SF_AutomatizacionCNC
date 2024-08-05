@@ -132,98 +132,60 @@ class Functions:
             tiempo += round((x["Perimetro"] / avance["DesbastePlano"]).values[0], 2) * (
                 x["Desbaste"]
             )
-            print((avance["DesbastePlano"]).values[0])
-            print(f"{x['ZFER']} con tiempo acumulado hasta desbaste {tiempo}")
         if x["AcabadoC"]:
             tiempo += round(x["Perimetro"] / avance["AcabadoC"].values[0], 2)
-            print((avance["AcabadoC"]).values[0])
-            print(f"{x['ZFER']} con tiempo acumulado hasta AcabadoC {tiempo}")
         if x["BrilloC"]:
             tiempo += round(x["Perimetro"] / avance["BrilloC"].values[0], 2)
-            print((avance["BrilloC"]).values[0])
-            print(f"{x['ZFER']} con tiempo acumulado hasta BrilloC {tiempo}")
         if x["AcabadoPlano"]:
             tiempo += round(x["Perimetro"] / avance["AcabadoPlano"].values[0], 2)
-            print((avance["AcabadoPlano"]).values[0])
-            print(f"{x['ZFER']} con tiempo acumulado hasta AcabadoPLano {tiempo}")
         if x["BrilloP"]:
             tiempo += round(x["Perimetro"] / avance["BrilloPlano"].values[0], 2)
-            print((avance["BrilloPlano"]).values[0])
-            print(f"{x['ZFER']} con tiempo acumulado hasta BrilloPlano {tiempo}")
         # Definición de biseles
         if x["PartShort"] in ["PBS", "POS"]:
             if x["BiselP1"]:
                 tiempo += round(x["LARGO"] / avance["BiselP1"].values[0], 2)
-                print((avance["BiselP1"]).values[0])
-                print(f"{x['ZFER']} con tiempo acumulado hasta BiselP1 {tiempo}")
             if x["BiselP2"]:
                 tiempo += round(x["LARGO"] / avance["BiselP2"].values[0], 2)
-                print((avance["BiselP2"]).values[0])
-                print(f"{x['ZFER']} con tiempo acumulado hasta BiselP2 {tiempo}")
             if x["BiselP3"]:
                 tiempo += round(x["LARGO"] / avance["BiselP3"].values[0], 2)
-                print((avance["BiselP3"]).values[0])
-                print(f"{x['ZFER']} con tiempo acumulado hasta BiselP3 {tiempo}")
             if x["BiselBrillo"]:
                 tiempo += round(x["LARGO"] / avance["BiselBrillo"].values[0], 2)
-                print((avance["BiselBrillo"]).values[0])
-                print(f"{x['ZFER']} con tiempo acumulado hasta BiselBrillo {tiempo}")
         else:
             if x["BiselP1"]:
                 tiempo += round(
                     2 * x["Perimetro"] / (3 * avance["BiselP1"]).values[0], 2
                 )
-                print((avance["BiselP1"]).values[0])
-                print(f"{x['ZFER']} con tiempo acumulado hasta BiselP1 {tiempo}")
             if x["BiselP2"]:
                 tiempo += round(
                     2 * x["Perimetro"] / (3 * avance["BiselP2"]).values[0], 2
                 )
-                print((avance["BiselP2"]).values[0])
-                print(f"{x['ZFER']} con tiempo acumulado hasta BiselP2 {tiempo}")
             if x["BiselP3"]:
                 tiempo += round(x["LARGO"] / avance["BiselP3"].values[0], 2)
-                print((avance["BiselP3"]).values[0])
-                print(f"{x['ZFER']} con tiempo acumulado hasta BiselP3 {tiempo}")
             if x["BiselBrillo"]:
                 tiempo += round(
                     2 * x["Perimetro"] / (3 * avance["BiselBrillo"]).values[0], 2
                 )
-                print((avance["BiselBrillo"]).values[0])
-                print(f"{x['ZFER']} con tiempo acumulado hasta BiselBrillo {tiempo}")
 
         # Definición de chaflanes
         if len(x["PartShort"]):
             if x["PartShort"] == "PBS":
                 if x["Chaflan1"]:
                     tiempo += round((x["LARGO"] / avance["Chaflan1"]).values[0], 2)
-                    print((avance["Chaflan1"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Chaflan1 {tiempo}")
                 if x["Chaflan2"]:
                     tiempo += round(x["LARGO"] / avance["Chaflan2"].values[0], 2)
-                    print((avance["Chaflan2"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Chaflan2 {tiempo}")
                 if x["Chaflan3"]:
                     tiempo += round(x["LARGO"] / avance["Chaflan3"].values[0], 2)
-                    print((avance["Chaflan3"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Chaflan3 {tiempo}")
             elif x["PartShort"][0] == "L":
                 if x["Chaflan1"]:
                     tiempo += round(
                         x["Perimetro"] / (3 * avance["Chaflan1"]).values[0], 2
                     )
-                    print((avance["Chaflan1"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Chaflan1 {tiempo}")
                 if x["Chaflan2"]:
                     tiempo += round(
                         x["Perimetro"] / (3 * avance["Chaflan2"]).values[0], 2
                     )
-                    print((avance["Chaflan2"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Chaflan2 {tiempo}")
                 if x["Chaflan3"]:
                     tiempo += round(x["LARGO"] / avance["Chaflan3"].values[0], 2)
-                    print((avance["Chaflan3"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Chaflan3 {tiempo}")
 
         # Definición de cajas, notch y perforaciones
         if len(x["PartShort"]):
@@ -231,44 +193,26 @@ class Functions:
                 if x["Fresado"]:
                     tiempo += round(112 / 60, 2)
                     # tiempo += round((x['PerimetroCaja']/avance['Fresado']).values[0], 2)
-                    print((avance["Fresado"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Fresado {tiempo}")
                 if x["Avellanado"]:
                     tiempo += round(103 / 60, 2)
                     # tiempo += round(x['PerimetroCaja']/avance['Avellanado'].values[0], 2)
-                    print((avance["Avellanado"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Avellanado {tiempo}")
                 if x["Perforado"]:
                     tiempo += 1
-                    print((avance["Avellanado"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Avellanado {tiempo}")
-
             elif x["PartShort"][0] == "L":
                 if x["Fresado"]:
                     tiempo += round(112 / 60, 2)
                     # tiempo += round((x['PerimetroCaja']/avance['Fresado']).values[0], 2)
-                    print((avance["Fresado"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Fresado {tiempo}")
                 if x["Avellanado"]:
                     tiempo += round(103 / 60, 2)
                     # tiempo += round(x['PerimetroCaja']/avance['Avellanado'].values[0], 2)
-                    print((avance["Avellanado"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Avellano {tiempo}")
-
             elif x["PartShort"] == "POS":
                 if x["Fresado"]:
                     tiempo += round(112 / 60, 2)
                     # tiempo += round((x['Espesor']/avance['Fresado']).values[0], 2)
-                    print((avance["Fresado"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Fresado {tiempo}")
                 if x["Avellanado"]:
                     tiempo += round(103 / 60, 2)
                     # tiempo += round(x['PerimetroCaja']/avance['Avellanado'].values[0], 2)
-                    print((avance["Avellanado"]).values[0])
-                    print(f"{x['ZFER']} con tiempo acumulado hasta Avellanado {tiempo}")
-
         x["Tiempo"] = (
             tiempo + 3
         )  # Corrección para el montaje de las herramientas y la pieza
-        print(f"{x['ZFER']} con tiempo acumulado hasta Corrección final {tiempo+3}")
         return x
