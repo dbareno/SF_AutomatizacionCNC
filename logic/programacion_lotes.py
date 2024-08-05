@@ -1,6 +1,8 @@
 from utilities.sql_utilities import SqlUtilities
 import pandas as pd
 import numpy as np
+from datetime import datetime, timedelta
+
 
 
 class Programacion_lotes:
@@ -9,17 +11,61 @@ class Programacion_lotes:
 
         file_path = "data_loader/Histórico Lotes.xlsx"
         self.lista_corte = pd.read_excel(file_path, sheet_name="Lotes")
+        file_path = "data_loader/Histórico Lotes.xlsx"
+        self.plan_lotes = pd.read_excel(file_path, sheet_name="CONTROL PLAN CORTE")
         file_path = "data_loader/ordenes_optimizadas.xlsx"
         self.lista_ordenes = pd.read_excel(file_path)
-        file_path = "data_loader/calendario.xlsx"
-        self.calendario = pd.read_excel(file_path, sheet_name="Consulta1")
         self.self_sql = SqlUtilities()
+        query = "SELECT * FROM TCAL_CALENDARIO_COLOMBIA_DIRECT"
+        self.calendario = SqlUtilities.get_database_calendar(query)
         query = "SELECT * FROM SF_TiemposMecanizado"
         self.auxiliar_mecanizado = SqlUtilities.get_database_sf(query)
         file_path = "data_loader/SF_Tabla_Area_Cristal.xlsx"
         self.lista_cristal = pd.read_excel(file_path)
         file_path = "data_loader/Cliente_Proyectos.xlsx"
         self.lista_proyectos = pd.read_excel(file_path)
+        self.desfases = {
+            "C.nB": 5,
+            "C.nV": 3,
+            "C.x5": 6,
+            "C.nA": 0,
+            "P.partBoV": 4,
+            "P.x5": 5,
+            "P.nVProy": 5,
+            "P.nAProy": 0,
+            "P.nAProyTQ": 6,
+            "P.Esp": 0,
+        } #convertirlo en lectura excel
+        file_path = "data_loader/SF_Tiempos_Desfase.xlsx"
+        self.lista_desfase = pd.read_excel(file_path, sheet_name = 'Lite')
+
+    def asignar_tipo_familia(self, row):
+        if row["Mercado"] == "Benteler":
+            if row["PlanCurve"] == "CURVE":
+                return "C.x5"
+            else:
+                return "P.x5"
+        elif row["PlanCurve"] == "CURVE":
+            if row["Familia"] == "BAJO":
+                return "C.nB"
+            elif row["Familia"] == "V":
+                return "C.nV"
+            elif row["Familia"] == "ALTO":
+                return "C.nA"
+        elif row["PlanCurve"] == "FLAT":
+            if row["proyecto"] == "proyecto":
+                if row["TempladoQuimico"] == True:
+                    return "P.nAProyTQ"
+                elif row["Familia"] == "ALTO":
+                    return "P.nAProy"
+                else:
+                    return "P.nVProy"
+            elif row["Familia"] == "ALTO":
+                return "P.Esp"
+            else:
+                return "P.partBoV"
+        return np.nan
+
 
     def asignar_tipo_familia(self, row):
         if row["Mercado"] == "Benteler":
@@ -49,60 +95,30 @@ class Programacion_lotes:
         return np.nan
 
     def tratamiento_datos_historico_lotes(self):
-
-        self.lista_corte = self.lista_corte.loc[
-            self.lista_corte["ESTADO SAP"] == "01CORTE"
-        ]
-        self.lista_ordenes_merged = self.lista_ordenes_merged.drop(columns=["Orden"])
-        self.lista_corte["id_unico"] = self.lista_corte.apply(
-            lambda row: str(int(row["ZFER"])) + str(row["KEY MODEL"]), axis=1
-        )
-        self.auxiliar_mecanizado["id_unico"] = self.auxiliar_mecanizado["ZFER"].astype(
-            str
-        ) + self.auxiliar_mecanizado["ClaveModelo"].astype(str)
-        self.lista_corte_merged = self.lista_corte.merge(
-            self.auxiliar_mecanizado[
-                [
-                    "id_unico",
-                    "Operacion1",
-                    "Perimetro",
-                    "Area",
-                    "C_Chaflan",
-                    "C_Caja",
-                    "C_Bisel",
-                    "C_BrilloC",
-                    "C_BrilloP",
-                    "C_CantoP",
-                    "C_CantoC",
-                    "Largo",
-                    "Ancho",
-                    "Material",
-                ]
-            ],
-            on="id_unico",
-            how="left",
-        )
-        self.lista_corte_merged.drop_duplicates(subset="OF", keep="first", inplace=True)
-        self.lista_corte_merged["C_Notch"] = 0
-        self.lista_corte_merged["C_Perforaciones"] = 0
-        self.lista_corte_merged.rename(columns={"PIEZA": "PartShort"}, inplace=True)
-        self.lista_corte_merged.rename(columns={"Largo": "LARGO"}, inplace=True)
-        self.lista_corte_merged.rename(columns={"Ancho": "ANCHO"}, inplace=True)
-        self.lista_corte_merged.rename(columns={"Material": "Clase"}, inplace=True)
-        return self.lista_corte_merged
+        
+        """fecha_actual = datetime.now()
+        fecha_anterior = (fecha_actual - timedelta(days = 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        fecha_prueba = (fecha_actual - timedelta(days = 18)).replace(hour=0, minute=0, second=0, microsecond=0)
+        self.plan_lotes = self.plan_lotes[self.plan_lotes["Fecha de acuerdo"] >= fecha_prueba] #Cambiar prueba por anterior cuando se arregle la actualizacion de historico lotes
+        self.plan_lotes = self.plan_lotes[self.plan_lotes["Fecha de acuerdo"] == "2024-07-15 00:00:00"] # PRUEBASSSSSSSSSSSSSSSS
+        self.plan_lotes.rename(columns={"Prioridad" : "PRIORIDAD"}, inplace = True)
+        self.lista_corte = self.lista_corte.astype(str).dropna(subset="PRIORIDAD")
+        self.plan_lotes = self.plan_lotes.astype(str)
+        lotes_merged = pd.merge(self.plan_lotes, self.lista_corte, on='PRIORIDAD', how='inner')"""
 
     def tratamiento_datos_optimizados(self):
 
-        self.lista_ordenes_merged = pd.merge(
+        lista_ordenes_merged = pd.merge(
             self.lista_ordenes,
             self.calendario,
             left_on="Orden",
             right_on="Orden",
             how="left",
         )
-        self.lista_ordenes_merged = self.lista_ordenes_merged.drop(columns=["Orden"])
+        lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
+        lista_ordenes_merged = lista_ordenes_merged.drop(columns=["Orden"])
         self.zfer_exploid = pd.merge(
-            self.lista_ordenes_merged, self.auxiliar_mecanizado, on="ZFER", how="inner"
+            lista_ordenes_merged, self.auxiliar_mecanizado, on="ZFER", how="inner"
         )
         self.zfer_exploid = self.zfer_exploid[
             [
@@ -184,30 +200,9 @@ class Programacion_lotes:
 
         return self.zfer_exploid
 
-    def agrupacion_material(self, lista_optimizada):
-        self.material = set()
-        self.cant_max = {
-            "BAJO": 32,
-            "V": 15,
-            "X5": 12,
-            "ALTO": 10,
-            "Particion_bajo": 26,
-            "Particion_x5": 24,
-            "Proyecto_V": 35,
-            "Proyecto_alto": 15,
-            "Proyecto_alto_TQ": 17,
-            "Proyecto_especial": 16,
-        }
+
+    def agrupacion_material(self, lista_optimizada):        
         self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
-        self.desfases = {
-            "Bajo": 5,
-            "V": 3,
-            "X5": 6,
-            "Particion_bajo": 4,
-            "Particion_x5": 5,
-            "Proyecto_V": 5,
-            "Proyecto_alto_TQ": 6,
-        }
         familia_por_material = (
             lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"])
             .size()
@@ -244,8 +239,27 @@ class Programacion_lotes:
             self.lista_cristal, left_on="Material", right_on="material2", how="left"
         )
         self.lista_agrupada.drop(
-            columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True
+            columns=["material2","COD MATERIAL", "MATERIAL"], inplace=True
         )
+        self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
+            self.lista_agrupada["MEDIDA"] * 0.85
+        )
+        self.lista_agrupada.drop_duplicates(
+            subset="id_unico", keep="first", inplace=True
+        )
+        self.lista_agrupada.rename(
+            columns={"Operacion2": "Pintura/Paquete"}, inplace=True
+        )
+        self.lista_agrupada["Pintura/Paquete"] = self.lista_agrupada[
+            "Pintura/Paquete"
+        ].apply(
+            lambda x: (
+                "PINTURA"
+                if x == "VITRIFICADO"
+                else ("PAQUETE" if pd.isna(x) or x == "" else x)
+            )
+        )
+
         self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
             self.lista_agrupada["MEDIDA"] * 0.85
         )
@@ -269,9 +283,27 @@ class Programacion_lotes:
 
     def evaluar_optimizaciones(self):
         alertas = []
-
-        # Evaluar ordenes por material
-        condicion0 = 1
+        cant_max = {
+            "C.nB": 32,
+            "C.nV": 15,
+            "C.x5": 12,
+            "C.nA": 10,
+            "P.partBoV": 26,
+            "P.x5": 24,
+            "P.nVProy": 35,
+            "P.nAProy": 15,
+            "P.nAProyTQ": 17,
+            "P.Esp": 16,
+        }
+        # Evaluar piezas por familia
+        for tipo_familia, max_value in cant_max.items():
+            self.zfer_exploid = self.zfer_exploid[self.zfer_exploid['Tipo_Familia'].str.contains(tipo_familia, na=False)]#Filtrar DF y obtener coincidencias de familia          
+            if not self.zfer_exploid.empty:#Si hay coincidencias verificar cantidades
+                cantidad_ordenes_familia = self.zfer_exploid['Orden'].nunique()
+                if cantidad_ordenes_familia < max_value:
+                    alertas.append(f"Alerta: {tipo_familia} tiene menos órdenes ({cantidad_ordenes_familia}) que el valorideal ({max_value}).")
+                elif cantidad_ordenes_familia > max_value:
+                    alertas.append(f"Alerta: {tipo_familia} tiene más órdenes ({cantidad_ordenes_familia}) que el valor ideal ({max_value}).")                    
         # Evaluar relacion de piezas pequeñas y piezas grandes
         condicion1 = self.lista_agrupada[
             self.lista_agrupada["Relacion_Pequenas"] < 0.75
@@ -291,3 +323,9 @@ class Programacion_lotes:
             alertas.append(mensaje)
             
         return alertas
+      
+    def obtener_desfase(tipo_familia, tipo_pintura_paquete, desfases_dict):
+        if tipo_pintura_paquete == "PINTURA":
+            return desfases_dict.get(tipo_familia, 0)  # Retorna 0 si el tipo de familia no está en el diccionario
+        return 0  # No aplica desfase si no es pintura
+
