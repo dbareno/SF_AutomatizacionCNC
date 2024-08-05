@@ -24,15 +24,15 @@ class Programacion_lotes:
         file_path = "data_loader/Cliente_Proyectos.xlsx"
         self.lista_proyectos = pd.read_excel(file_path)
         self.desfases = {
-            "C.nB": 5,
-            "C.nV": 3,
-            "C.x5": 6,
+            "C.nB": 300,
+            "C.nV": 180,
+            "C.x5": 360,
             "C.nA": 0,
-            "P.partBoV": 4,
-            "P.x5": 5,
-            "P.nVProy": 5,
+            "P.partBoV": 240,
+            "P.x5": 300,
+            "P.nVProy": 300,
             "P.nAProy": 0,
-            "P.nAProyTQ": 6,
+            "P.nAProyTQ": 360,
             "P.Esp": 0,
         }  # convertirlo en lectura excel
         file_path = "data_loader/SF_Tiempos_Desfase.xlsx"
@@ -280,7 +280,8 @@ class Programacion_lotes:
                 else ("PAQUETE" if pd.isna(x) or x == "" else x)
             )
         )
-
+        self.lista_agrupada = pd.merge(self.lista_agrupada, self.lista_desfase[["Tipo_Familia", "corte"]], on = "Tipo_Familia", how = 'left') 
+        
         return self.lista_agrupada
 
     def evaluar_optimizaciones(self):
@@ -338,3 +339,56 @@ class Programacion_lotes:
                 tipo_familia, 0
             )  # Retorna 0 si el tipo de familia no está en el diccionario
         return 0  # No aplica desfase si no es pintura
+    
+
+    def tiempo_corte_material(self, lista_agrupada_sorted):
+        lista_agrupada_sorted["Tiempo_corte(min)"] = lista_agrupada_sorted.apply(
+            lambda row: row["Cantidad_Lites"] * row["corte"], axis = 1)
+    
+
+    def generar_secuencia_corte(self, lista_agrupada_sorted):
+        # Crear una lista para almacenar la secuencia de corte
+        secuencia_corte = []
+
+        # Agrupar por Tipo_Familia
+        familias = lista_agrupada_sorted.groupby('Tipo_Familia')
+
+        # Iterar sobre cada familia
+        for tipo_familia, grupo in familias:
+            # Dividir el grupo en Pintura y Paquete
+            grupo_pintura = grupo[grupo['Pintura/Paquete'] == 'PINTURA']
+            grupo_paquete = grupo[grupo['Pintura/Paquete'] == 'PAQUETE']
+
+            # Obtener el desfase para esta familia
+            desfase = self.desfases.get(tipo_familia, 0)
+
+            # Calcular el tiempo total de corte para Pintura y ajustarlo con el desfase
+            tiempo_acumulado = 0
+            for idx, row in grupo_pintura.iterrows():
+                tiempo_corte = row['corte']
+                tiempo_acumulado += tiempo_corte
+                secuencia_corte.append({
+                    'Tipo_Familia': tipo_familia,
+                    'Pintura/Paquete': 'PINTURA',
+                    'corte': tiempo_corte,
+                    'Tiempo_Acumulado': tiempo_acumulado
+                })
+
+            # Ajustar el tiempo acumulado con el desfase antes de procesar los Paquete
+            tiempo_acumulado += desfase
+
+            # Calcular el tiempo total de corte para Paquete
+            for idx, row in grupo_paquete.iterrows():
+                tiempo_corte = row['corte']
+                tiempo_acumulado += tiempo_corte
+                secuencia_corte.append({
+                    'Tipo_Familia': tipo_familia,
+                    'Pintura/Paquete': 'PAQUETE',
+                    'corte': tiempo_corte,
+                    'Tiempo_Acumulado': tiempo_acumulado
+                })
+
+        # Convertir la lista de secuencia de corte a un DataFrame
+        secuencia_corte_df = pd.DataFrame(secuencia_corte)
+        
+        return secuencia_corte_df
