@@ -63,7 +63,6 @@ prueba secuenciación cnc
 secuencia_optimizada = T_secuencia.optimizar(
     self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
 )
-secuencia_optimizada = T_secuencia.asignar_indices(secuencia_optimizada)
 for i, elemento in enumerate(secuencia_optimizada):
     print(f"CNC {i+1}")
     print(len(elemento))

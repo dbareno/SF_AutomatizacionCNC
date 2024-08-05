@@ -87,13 +87,6 @@ class T_secuencia:
             },
         }
     
-    def asignar_indices(self, df):
-        if len(self.cncs) != len(df):
-            raise ValueError("El número de elementos en self.cncs no coincide con el número de filas en el DataFrame")
-        cnc_names = [cnc["CNC"] for cnc in self.cncs]
-        df.index = cnc_names
-        return df
-
     def obtener_maquina_optima(self, cristal):
 
         columnas_operaciones = [
@@ -140,6 +133,7 @@ class T_secuencia:
             cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo
         )
         tiempo_maximo_teorico_por_maquina = total_tiempo_buffer / num_maquinas
+        print(tiempo_maximo_teorico_por_maquina)
 
         # Reorganizar cristales por clase
         cristales_por_clase = {}
@@ -187,6 +181,10 @@ class T_secuencia:
         return maquinas
 
     def verificar_maquina(self, cristal, maquina_ideal):
+        if maquina_ideal == 0 and cristal.get("ClaveModelo") == "01VEXT":
+            return False
+        if maquina_ideal == 1 and cristal.get("ClaveModelo") == "01VEXT":
+            return False
         columnas_operaciones = [
             "C_Chaflan",
             "C_Caja",
@@ -258,7 +256,7 @@ class T_secuencia:
 
 
 
-    def optimizar(self, lites, iteraciones=5000):
+    def optimizar(self, lites, iteraciones=5):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos)
