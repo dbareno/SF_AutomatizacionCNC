@@ -38,7 +38,6 @@ class T_secuencia:
                 "C_Chaflan": 30,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT": 0,
             },
             "M23": {
                 "C_CantoC": 100,
@@ -47,7 +46,6 @@ class T_secuencia:
                 "C_Chaflan": 30,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT": 100,
             },
             "M35": {
                 "C_CantoC": 100,
@@ -56,7 +54,6 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT": 100,
             },
             "M33_5A": {
                 "C_CantoC": 100,
@@ -65,7 +62,6 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT": 100,
             },
             "M33_5B": {
                 "C_CantoC": 100,
@@ -74,7 +70,6 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT": 100,
             },
             "M33_5C": {
                 "C_CantoC": 100,
@@ -83,12 +78,10 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
-                "V_EXT": 100,
             },
         }
 
     def obtener_maquina_optima(self, cristal):
-
         columnas_operaciones = [
             "C_Chaflan",
             "C_Caja",
@@ -99,12 +92,15 @@ class T_secuencia:
             "C_CantoP",
             "C_Notch",
             "C_Perforaciones",
-            "V_EXT",
         ]
 
         for i, maquina in enumerate(self.cncs):
             cnc = maquina["CNC"]
             if cnc in self.capacidades:
+                if i == 0 and cristal.get("ClaveModelo") == "01VEXT":
+                     break
+                if i == 1 and cristal.get("ClaveModelo") == "01VEXT":
+                     break
                 operaciones_validas = True
                 for columna in columnas_operaciones:
                     if columna in cristal and cristal[columna] > 0:
@@ -253,7 +249,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, iteraciones=5):
+    def optimizar(self, lites, iteraciones=1000):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos)
