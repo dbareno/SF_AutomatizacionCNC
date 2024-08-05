@@ -36,7 +36,7 @@ class Programacion_lotes:
             "P.Esp": 0,
         } #convertirlo en lectura excel
         file_path = "data_loader/SF_Tiempos_Desfase.xlsx"
-        self.lista_cristal = pd.read_excel(file_path, sheet_name = 'Lite')
+        self.lista_desfase = pd.read_excel(file_path, sheet_name = 'Lite')
 
     def asignar_tipo_familia(self, row):
         if row["Mercado"] == "Benteler":
@@ -79,17 +79,17 @@ class Programacion_lotes:
 
     def tratamiento_datos_optimizados(self):
 
-        self.lista_ordenes_merged = pd.merge(
+        lista_ordenes_merged = pd.merge(
             self.lista_ordenes,
             self.calendario,
             left_on="Orden",
             right_on="Orden",
             how="left",
         )
-        self.lista_ordenes_merged["ZFER"] = self.lista_ordenes_merged["ZFER"].astype(int)
-        self.lista_ordenes_merged = self.lista_ordenes_merged.drop(columns=["Orden"])
+        lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
+        lista_ordenes_merged = lista_ordenes_merged.drop(columns=["Orden"])
         self.zfer_exploid = pd.merge(
-            self.lista_ordenes_merged, self.auxiliar_mecanizado, on="ZFER", how="inner"
+            lista_ordenes_merged, self.auxiliar_mecanizado, on="ZFER", how="inner"
         )
         self.zfer_exploid = self.zfer_exploid[
             [
@@ -210,7 +210,7 @@ class Programacion_lotes:
             self.lista_cristal, left_on="Material", right_on="material2", how="left"
         )
         self.lista_agrupada.drop(
-            columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True
+            columns=["material2","COD MATERIAL", "MATERIAL"], inplace=True
         )
         self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
             self.lista_agrupada["MEDIDA"] * 0.85
@@ -235,7 +235,7 @@ class Programacion_lotes:
 
     def evaluar_optimizaciones(self):
         alertas = []
-        self.cant_max = {
+        cant_max = {
             "C.nB": 32,
             "C.nV": 15,
             "C.x5": 12,
@@ -248,7 +248,7 @@ class Programacion_lotes:
             "P.Esp": 16,
         }
         # Evaluar piezas por familia
-        for tipo_familia, max_value in self.cant_max.items():
+        for tipo_familia, max_value in cant_max.items():
             self.zfer_exploid = self.zfer_exploid[self.zfer_exploid['Tipo_Familia'].str.contains(tipo_familia, na=False)]#Filtrar DF y obtener coincidencias de familia          
             if not self.zfer_exploid.empty:#Si hay coincidencias verificar cantidades
                 cantidad_ordenes_familia = self.zfer_exploid['Orden'].nunique()

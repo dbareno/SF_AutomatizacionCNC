@@ -63,7 +63,7 @@ prueba secuenciación cnc
 secuencia_optimizada = T_secuencia.optimizar(
     self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
 )
-
+secuencia_optimizada = T_secuencia.asignar_indices(secuencia_optimizada)
 for i, elemento in enumerate(secuencia_optimizada):
     print(f"CNC {i+1}")
     print(len(elemento))
@@ -85,7 +85,6 @@ for i, elemento in enumerate(secuencia_optimizada):
 
     tiempo_total = suma_tiempos + tiempo_adicional
     print(f"Tiempo total del Grupo {i+1} incluyendo cambios de clase: {tiempo_total}")
-
 
 for idx, grupo in enumerate(secuencia_optimizada):
     for cristal in grupo:
