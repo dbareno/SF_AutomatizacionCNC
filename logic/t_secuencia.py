@@ -133,7 +133,6 @@ class T_secuencia:
             cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo
         )
         tiempo_maximo_teorico_por_maquina = total_tiempo_buffer / num_maquinas
-        print(tiempo_maximo_teorico_por_maquina)
 
         # Reorganizar cristales por clase
         cristales_por_clase = {}
@@ -330,3 +329,37 @@ class T_secuencia:
         )  # +2 porque np.diff reduce el tamaño dos veces
 
         return optimal_k
+    
+    def secuencia_cnc_optimizada(self, secuencia_optimizada):
+        df_list = []
+        with pd.ExcelWriter('Asignacion_CNC.xlsx') as writer:
+            for i, elemento in enumerate(secuencia_optimizada):
+                cnc_name = self.cncs[i]["CNC"]
+                # Extraer los datos de cada elemento en secuencia_optimizada
+                orden = [grupo["Orden"] for grupo in secuencia_optimizada[i]]
+                clave_modelo = [grupo["ClaveModelo"] for grupo in secuencia_optimizada[i]]
+                perimetro = [grupo["Perimetro"] for grupo in secuencia_optimizada[i]]
+                clase = [grupo["PartShort"] for grupo in secuencia_optimizada[i]]
+                tiempos = [grupo["Tiempo"] for grupo in secuencia_optimizada[i]]
+            
+                # Calcular la suma de tiempos y el tiempo adicional
+                suma_tiempos = sum(tiempos)
+                tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(self, clase)
+                tiempo_total = suma_tiempos + tiempo_adicional
+            
+                # Crear un DataFrame para el CNC actual
+                df_cnc = pd.DataFrame({
+                    'CNC': cnc_name,
+                    'Orden': orden,
+                    'ClaveModelo': clave_modelo,
+                    'Perimetro': perimetro,
+                    'Clase': clase,
+                    'Tiempo': tiempos,
+                    'SumaTiempos': [suma_tiempos] * len(tiempos),
+                    'TiempoAdicional': [tiempo_adicional] * len(tiempos),
+                    'TiempoTotal': [tiempo_total] * len(tiempos)
+                })
+                
+                df_cnc.to_excel(writer, sheet_name = f'{cnc_name}', index = False)
+                print(f"Hoja de excel para {cnc_name} generado")
+
