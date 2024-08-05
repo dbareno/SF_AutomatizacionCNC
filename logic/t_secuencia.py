@@ -38,6 +38,7 @@ class T_secuencia:
                 "C_Chaflan": 30,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
+                "V_EXT" : 0
             },
             "M23": {
                 "C_CantoC": 100,
@@ -46,6 +47,7 @@ class T_secuencia:
                 "C_Chaflan": 30,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
+                "V_EXT" : 100
             },
             "M35": {
                 "C_CantoC": 100,
@@ -54,6 +56,7 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
+                "V_EXT" : 100
             },
             "M33_5A": {
                 "C_CantoC": 100,
@@ -62,6 +65,7 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
+                "V_EXT" : 100
             },
             "M33_5B": {
                 "C_CantoC": 100,
@@ -70,6 +74,7 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
+                "V_EXT" : 100
             },
             "M33_5C": {
                 "C_CantoC": 100,
@@ -78,6 +83,7 @@ class T_secuencia:
                 "C_Chaflan": 100,
                 "C_Caja": 100,
                 "C_Perforaciones": 100,
+                "V_EXT" : 100
             },
         }
     
@@ -100,6 +106,7 @@ class T_secuencia:
             "C_CantoP",
             "C_Notch",
             "C_Perforaciones",
+            "V_EXT"
         ]
 
         for i, maquina in enumerate(self.cncs):
