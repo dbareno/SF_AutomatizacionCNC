@@ -25,9 +25,14 @@ for index, row in mecanizados_pasadas.iterrows():
     lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
         tiempos["Tiempo"]
     )
-print("Agrupando ordenes por materiales")    
-agrupacion_materiales = Programacion_lotes.agrupacion_material(self_programacion, lista_optimizados)
+print("Agrupando ordenes por materiales")
+agrupacion_materiales = Programacion_lotes.agrupacion_material(
+    self_programacion, lista_optimizados
+)
 alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
+lista_agrupada = Programacion_lotes.agrupacion_material(
+    self_programacion, lista_optimizados
+)
 lista_agrupada["Pintura/Paquete"] = pd.Categorical(
     lista_agrupada["Pintura/Paquete"], categories=["PINTURA", "PAQUETE"], ordered=True
 )
@@ -67,18 +72,24 @@ orden_corte = "El orden que se debe cortar este frente de carga es: "
 for _, row in lista_agrupada_sorted.iterrows():
     orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']}, "
 orden_corte = orden_corte.rstrip(", ")
-mecanizados = lista_mecanizados.groupby(['Material', 'Tipo_Familia'])['Tiempo'].sum().reset_index()
-lista_agrupada_sorted = pd.merge(
-    lista_agrupada_sorted,
-    mecanizados,
-    on=['Material', 'Tipo_Familia'],
-    how='left'
+mecanizados = (
+    lista_mecanizados.groupby(["Material", "Tipo_Familia"])["Tiempo"]
+    .sum()
+    .reset_index()
 )
-lista_agrupada_sorted["Desfase"] = lista_agrupada_sorted.apply(lambda row:  Programacion_lotes.obtener_desfase(row["Tipo_Familia"], row["Pintura/Paquete"], self_programacion.desfases), axis = 1)
+lista_agrupada_sorted = pd.merge(
+    lista_agrupada_sorted, mecanizados, on=["Material", "Tipo_Familia"], how="left"
+)
+lista_agrupada_sorted["Desfase"] = lista_agrupada_sorted.apply(
+    lambda row: Programacion_lotes.obtener_desfase(
+        row["Tipo_Familia"], row["Pintura/Paquete"], self_programacion.desfases
+    ),
+    axis=1,
+)
 
 print("Generando secuencias para CNC")
 secuencia_optimizada = T_secuencia.optimizar(
-    self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"])
+    self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
+)
 print("Asignando lista final de CNC's")
 T_secuencia.secuencia_cnc_optimizada(self_secuencia, secuencia_optimizada)
-
