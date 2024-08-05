@@ -80,6 +80,13 @@ class T_secuencia:
                 "C_Perforaciones": 100,
             },
         }
+    
+    def asignar_indices(self, df):
+        if len(self.cncs) != len(df):
+            raise ValueError("El número de elementos en self.cncs no coincide con el número de filas en el DataFrame")
+        cnc_names = [cnc["CNC"] for cnc in self.cncs]
+        df.index = cnc_names
+        return df
 
     def obtener_maquina_optima(self, cristal):
 
