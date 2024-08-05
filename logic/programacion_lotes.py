@@ -195,10 +195,14 @@ class Programacion_lotes:
         self.zfer_exploid.rename(columns={"Largo_y": "LARGO"}, inplace=True)
         self.zfer_exploid.rename(columns={"Ancho": "ANCHO"}, inplace=True)
         self.zfer_exploid.rename(columns={"Area_y": "AREA"}, inplace=True)
-        self.zfer_exploid = self.zfer_exploid.reset_index(drop = True)
-        zfer_exploid_mecanizados = self.zfer_exploid[self.zfer_exploid["Operacion1"] == "MECANIZADO"]
+        self.zfer_exploid = self.zfer_exploid.reset_index(drop=True)
+        zfer_exploid_mecanizados = self.zfer_exploid[
+            self.zfer_exploid["Operacion1"] == "MECANIZADO"
+        ]
         zfer_exploid_mecanizados = zfer_exploid_mecanizados.reset_index(drop=True)
-        zfer_exploid_pinturas = self.zfer_exploid[self.zfer_exploid["Operacion2"] == "VITRIFICADO"]
+        zfer_exploid_pinturas = self.zfer_exploid[
+            self.zfer_exploid["Operacion2"] == "VITRIFICADO"
+        ]
         zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
 
         return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas
@@ -280,8 +284,13 @@ class Programacion_lotes:
                 else ("PAQUETE" if pd.isna(x) or x == "" else x)
             )
         )
-        self.lista_agrupada = pd.merge(self.lista_agrupada, self.lista_desfase[["Tipo_Familia", "corte"]], on = "Tipo_Familia", how = 'left') 
-        
+        self.lista_agrupada = pd.merge(
+            self.lista_agrupada,
+            self.lista_desfase[["Tipo_Familia", "corte"]],
+            on="Tipo_Familia",
+            how="left",
+        )
+
         return self.lista_agrupada
 
     def evaluar_optimizaciones(self):
@@ -339,56 +348,62 @@ class Programacion_lotes:
                 tipo_familia, 0
             )  # Retorna 0 si el tipo de familia no está en el diccionario
         return 0  # No aplica desfase si no es pintura
-    
 
     def tiempo_corte_material(self, lista_agrupada_sorted):
         lista_agrupada_sorted["Tiempo_corte(min)"] = lista_agrupada_sorted.apply(
-            lambda row: row["Cantidad_Lites"] * row["corte"], axis = 1)
-    
+            lambda row: row["Cantidad_Lites"] * row["corte"], axis=1
+        )
 
     def generar_secuencia_corte(self, lista_agrupada_sorted):
-        # Crear una lista para almacenar la secuencia de corte
+        # Inicializa la lista para almacenar la secuencia
         secuencia_corte = []
 
-        # Agrupar por Tipo_Familia
-        familias = lista_agrupada_sorted.groupby('Tipo_Familia')
+        # Se Agrupan por Tipo_Familia y se calcula el tiempo total de corte para pinturas
+        familias = (
+            lista_agrupada_sorted.groupby("Tipo_Familia")
+            .apply(lambda df: df[df["Pintura/Paquete"] == "PINTURA"]["corte"].sum())
+            .reset_index()
+            .rename(columns={0: "Tiempo_Pintura"})
+        )
 
-        # Iterar sobre cada familia
-        for tipo_familia, grupo in familias:
-            # Dividir el grupo en Pintura y Paquete
-            grupo_pintura = grupo[grupo['Pintura/Paquete'] == 'PINTURA']
-            grupo_paquete = grupo[grupo['Pintura/Paquete'] == 'PAQUETE']
+        # Se Ordenan las familias por el total de tiempo de corte para Pintura en orden descendente
+        familias = familias.sort_values(by="Tiempo_Pintura", ascending=False)
 
-            # Obtener el desfase para esta familia
+        # Se Itera sobre cada familia ordenada
+        for _, row in familias.iterrows():
+            tipo_familia = row["Tipo_Familia"]
+
+            # Se Filtra el grupo por Tipo_Familia
+            grupo = lista_agrupada_sorted[
+                lista_agrupada_sorted["Tipo_Familia"] == tipo_familia
+            ]
+
+            # Se divide el grupo en Pintura y Paquete
+            grupo_pintura = grupo[grupo["Pintura/Paquete"] == "PINTURA"]
+            grupo_paquete = grupo[grupo["Pintura/Paquete"] == "PAQUETE"]
+
+            # Se obtiene el desfase para esta familia
             desfase = self.desfases.get(tipo_familia, 0)
 
-            # Calcular el tiempo total de corte para Pintura y ajustarlo con el desfase
-            tiempo_acumulado = 0
-            for idx, row in grupo_pintura.iterrows():
-                tiempo_corte = row['corte']
-                tiempo_acumulado += tiempo_corte
-                secuencia_corte.append({
-                    'Tipo_Familia': tipo_familia,
-                    'Pintura/Paquete': 'PINTURA',
-                    'corte': tiempo_corte,
-                    'Tiempo_Acumulado': tiempo_acumulado
-                })
+            # Se calcula el tiempo total de corte para Pintura y Paquete
+            tiempo_pintura = grupo_pintura["corte"].sum()
+            tiempo_paquete = grupo_paquete["corte"].sum()
 
-            # Ajustar el tiempo acumulado con el desfase antes de procesar los Paquete
-            tiempo_acumulado += desfase
+            secuencia_corte.append(
+                {  # Se añaden las filas a la secuencia de corte
+                    "Tipo_Familia": tipo_familia,
+                    "Pintura/Paquete": "PINTURA",
+                    "Tiempo_Acumulado": tiempo_pintura,
+                }
+            )
 
-            # Calcular el tiempo total de corte para Paquete
-            for idx, row in grupo_paquete.iterrows():
-                tiempo_corte = row['corte']
-                tiempo_acumulado += tiempo_corte
-                secuencia_corte.append({
-                    'Tipo_Familia': tipo_familia,
-                    'Pintura/Paquete': 'PAQUETE',
-                    'corte': tiempo_corte,
-                    'Tiempo_Acumulado': tiempo_acumulado
-                })
+            secuencia_corte.append(
+                {
+                    "Tipo_Familia": tipo_familia,
+                    "Pintura/Paquete": "PAQUETE",
+                    "Tiempo_Acumulado": tiempo_pintura + desfase + tiempo_paquete,
+                }
+            )
+        secuencia_corte_df = pd.DataFrame(secuencia_corte).reset_index(drop=True)
 
-        # Convertir la lista de secuencia de corte a un DataFrame
-        secuencia_corte_df = pd.DataFrame(secuencia_corte)
-        
         return secuencia_corte_df
