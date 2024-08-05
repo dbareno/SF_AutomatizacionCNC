@@ -10,7 +10,9 @@ self_programacion = Programacion_lotes()
 self_functions = Functions()
 
 print("Tratamiento de datos")
-lista_optimizados, lista_mecanizados, lista_pinturas = Programacion_lotes.tratamiento_datos_optimizados(self_programacion)
+lista_optimizados, lista_mecanizados, lista_pinturas = (
+    Programacion_lotes.tratamiento_datos_optimizados(self_programacion)
+)
 
 print("Asignando operaciones y tiempos por lite")
 mecanizados_pasadas = Functions.agregar_pasadas(self_functions, lista_mecanizados)
@@ -72,5 +74,8 @@ print("Asignando lista final de CNC's")
 T_secuencia.secuencia_cnc_optimizada(self_secuencia, secuencia_optimizada)
 
 print("Asignando secuencias de lotes")
-secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(self_programacion, lista_agrupada_sorted)
+secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(
+    self_programacion, lista_agrupada_sorted
+)
 
+print(secuencia_corte_lotes)
