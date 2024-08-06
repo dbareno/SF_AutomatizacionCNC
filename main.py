@@ -44,7 +44,7 @@ lista_agrupada_sorted.drop_duplicates(subset="id_unico", keep="first", inplace=T
 
 print("Generando alertas para optimización de material") 
 alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
-print(alertas) #Hasta aquí debería iterar según la cantidad de piezas por lote
+#Hasta aquí debería iterar según la cantidad de piezas por lote
 
 print("Generando secuencia para corte de lote")
 lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
@@ -52,7 +52,7 @@ orden_corte = "El orden que se debe cortar este lote de carga es: "
 for _, row in lista_agrupada_sorted.iterrows():
     orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']} para la familia {row['Tipo_Familia']}, "
 orden_corte = orden_corte.rstrip(", ")
-print(orden_corte)
+
 
 mecanizados = (
     lista_mecanizados.groupby(["Material", "Tipo_Familia"])["Tiempo"]
@@ -82,3 +82,8 @@ secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(
     self_programacion, lista_agrupada_sorted
 )
 print(secuencia_corte_lotes)
+
+
+a = Programacion_lotes.lista_ordenes_iteracion(self_programacion)
+#all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
+#all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]

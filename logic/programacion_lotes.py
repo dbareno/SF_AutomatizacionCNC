@@ -76,9 +76,11 @@ class Programacion_lotes:
         )
         lista_ordenes_merged.dropna(subset ="Planta", inplace = True)
         lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
+        lista_ordenes_merged["OrdenZFER"] = lista_ordenes_merged["Orden"].astype(str) + lista_ordenes_merged["ZFER"].astype(str)
         lista_ordenes_merged = lista_ordenes_merged.drop(columns=["Orden"])
+        self.auxiliar_mecanizado["OrdenZFER"] = self.auxiliar_mecanizado["Orden"].astype(str) + self.auxiliar_mecanizado["ZFER"].astype(str)
         self.lista_orden_iterada = pd.merge(
-            lista_ordenes_merged, self.auxiliar_mecanizado, on="ZFER", how="inner"
+            lista_ordenes_merged, self.auxiliar_mecanizado, on=("OrdenZFER", "ZFER"), how="inner"
         )
         self.lista_orden_iterada = self.lista_orden_iterada[
             [
@@ -96,6 +98,7 @@ class Programacion_lotes:
                 "ClienteDespacho",
             ]
         ]
+        self.lista_orden_iterada = self.lista_orden_iterada[self.lista_orden_iterada["Orden"] <= 50000000 ]
         self.lista_orden_iterada["Cliente_Despacho"] = self.lista_orden_iterada.apply(
             lambda row: (
                 row["ClienteDespacho"]
@@ -145,17 +148,20 @@ class Programacion_lotes:
                 raise ValueError("La lista de ordenes trae valores NaN porque no los encuentra en calendario")     
         except ValueError as e:
             print(e)
-            ordenes_nan = lista_ordenes_merged[lista_ordenes_merged["Planta"].isnull()]
-            print("guardando ordenes con error en odenes_null.xlsx")
-            ordenes_nan.to_excel('ordenes_null.xlsx', index = False)
-            print("Eliminando ordenes con error")
-            lista_ordenes_merged.dropna(subset ="Planta", inplace = True)
-            print("Eliminadas") 
+            if e:
+                ordenes_nan = lista_ordenes_merged[lista_ordenes_merged["Planta"].isnull()]
+                print("guardando ordenes con error en odenes_null.xlsx")
+                ordenes_nan.to_excel('ordenes_null.xlsx', index = False)
+                print("Eliminando ordenes con error")
+                lista_ordenes_merged.dropna(subset ="Planta", inplace = True)
+                print("Eliminadas") 
     
         lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
+        lista_ordenes_merged["OrdenZFER"] = lista_ordenes_merged["Orden"].astype(str) + lista_ordenes_merged["ZFER"].astype(str)
         lista_ordenes_merged = lista_ordenes_merged.drop(columns=["Orden"])
+        self.auxiliar_mecanizado["OrdenZFER"] = self.auxiliar_mecanizado["Orden"].astype(str) + self.auxiliar_mecanizado["ZFER"].astype(str)
         self.zfer_exploid = pd.merge(
-            lista_ordenes_merged, self.auxiliar_mecanizado, on="ZFER", how="inner"
+            lista_ordenes_merged, self.auxiliar_mecanizado, on=("OrdenZFER", "ZFER"), how="inner"
         )
         self.zfer_exploid = self.zfer_exploid[
             [
