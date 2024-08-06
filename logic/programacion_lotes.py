@@ -37,7 +37,7 @@ class Programacion_lotes:
         }  # convertirlo en lectura excel
         file_path = "data_loader/SF_Tiempos_Desfase.xlsx"
         self.lista_desfase = pd.read_excel(file_path, sheet_name="Lite")
-
+    
     def asignar_tipo_familia(self, row):
         if row["Mercado"] == "Benteler":
             if row["PlanCurve"] == "CURVE":
@@ -64,46 +64,73 @@ class Programacion_lotes:
             else:
                 return "P.partBoV"
         return np.nan
-
-    def asignar_tipo_familia(self, row):
-        if row["Mercado"] == "Benteler":
-            if row["PlanCurve"] == "CURVE":
-                return "C.x5"
-            else:
-                return "P.x5"
-        elif row["PlanCurve"] == "CURVE":
-            if row["Familia"] == "BAJO":
-                return "C.nB"
-            elif row["Familia"] == "V":
-                return "C.nV"
-            elif row["Familia"] == "ALTO":
-                return "C.nA"
-        elif row["PlanCurve"] == "FLAT":
-            if row["proyecto"] == "proyecto":
-                if row["TempladoQuimico"] == True:
-                    return "P.nAProyTQ"
-                elif row["Familia"] == "ALTO":
-                    return "P.nAProy"
-                else:
-                    return "P.nVProy"
-            elif row["Familia"] == "ALTO":
-                return "P.Esp"
-            else:
-                return "P.partBoV"
-        return np.nan
-
-    def tratamiento_datos_historico_lotes(self):
-        """fecha_actual = datetime.now()
-        fecha_anterior = (fecha_actual - timedelta(days = 1)).replace(hour=0, minute=0, second=0, microsecond=0)
-        fecha_prueba = (fecha_actual - timedelta(days = 18)).replace(hour=0, minute=0, second=0, microsecond=0)
-        self.plan_lotes = self.plan_lotes[self.plan_lotes["Fecha de acuerdo"] >= fecha_prueba] #Cambiar prueba por anterior cuando se arregle la actualizacion de historico lotes
-        self.plan_lotes = self.plan_lotes[self.plan_lotes["Fecha de acuerdo"] == "2024-07-15 00:00:00"] # PRUEBASSSSSSSSSSSSSSSS
-        self.plan_lotes.rename(columns={"Prioridad" : "PRIORIDAD"}, inplace = True)
-        self.lista_corte = self.lista_corte.astype(str).dropna(subset="PRIORIDAD")
-        self.plan_lotes = self.plan_lotes.astype(str)
-        lotes_merged = pd.merge(self.plan_lotes, self.lista_corte, on='PRIORIDAD', how='inner')
-        """
-
+    
+    def lista_ordenes_iteracion(self):
+        
+        lista_ordenes_merged = pd.merge(
+            self.lista_ordenes,
+            self.calendario,
+            left_on="Orden",
+            right_on="Orden",
+            how="left",
+        )
+        lista_ordenes_merged.dropna(subset ="Planta", inplace = True)
+        lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
+        lista_ordenes_merged = lista_ordenes_merged.drop(columns=["Orden"])
+        self.lista_orden_iterada = pd.merge(
+            lista_ordenes_merged, self.auxiliar_mecanizado, on="ZFER", how="inner"
+        )
+        self.lista_orden_iterada = self.lista_orden_iterada[
+            [
+                "Orden",
+                "ZFER",
+                "Parte",
+                "Familia",
+                "ColorTOC",
+                "CantHerramental",
+                "ClaveModelo",
+                "Mercado",
+                "PlanCurve",
+                "TempladoQuimico",
+                "Cliente",
+                "ClienteDespacho",
+            ]
+        ]
+        self.lista_orden_iterada["Cliente_Despacho"] = self.lista_orden_iterada.apply(
+            lambda row: (
+                row["ClienteDespacho"]
+                if pd.notna(row["ClienteDespacho"]) and row["ClienteDespacho"] != ""
+                else row["Cliente"]
+            ),
+            axis=1,
+        )
+        self.lista_orden_iterada = self.lista_orden_iterada.merge(
+            self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
+            on="Cliente_Despacho",
+            how="left",
+        )
+        self.lista_orden_iterada["Tipo_Familia"] = self.lista_orden_iterada.apply(
+            self.asignar_tipo_familia, axis=1
+        )
+        self.lista_orden_iterada.drop(
+            columns=[
+                "Familia",
+                "Mercado",
+                "PlanCurve",
+                "TempladoQuimico",
+                "Cliente",
+                "ClienteDespacho",
+                "proyecto",
+                "Parte",
+                "ClaveModelo",
+                "Cliente_Despacho",
+                "ZFER"
+            ],
+            inplace=True,
+        )
+        self.lista_orden_iterada.drop_duplicates(subset = "Orden", inplace= True)
+        return self.lista_orden_iterada
+    
     def tratamiento_datos_optimizados(self):
 
         lista_ordenes_merged = pd.merge(
@@ -113,6 +140,18 @@ class Programacion_lotes:
             right_on="Orden",
             how="left",
         )
+        try: 
+            if lista_ordenes_merged.isnull().values.any():
+                raise ValueError("La lista de ordenes trae valores NaN porque no los encuentra en calendario")     
+        except ValueError as e:
+            print(e)
+            ordenes_nan = lista_ordenes_merged[lista_ordenes_merged["Planta"].isnull()]
+            print("guardando ordenes con error en odenes_null.xlsx")
+            ordenes_nan.to_excel('ordenes_null.xlsx', index = False)
+            print("Eliminando ordenes con error")
+            lista_ordenes_merged.dropna(subset ="Planta", inplace = True)
+            print("Eliminadas") 
+    
         lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
         lista_ordenes_merged = lista_ordenes_merged.drop(columns=["Orden"])
         self.zfer_exploid = pd.merge(
@@ -196,6 +235,7 @@ class Programacion_lotes:
         self.zfer_exploid.rename(columns={"Ancho": "ANCHO"}, inplace=True)
         self.zfer_exploid.rename(columns={"Area_y": "AREA"}, inplace=True)
         self.zfer_exploid = self.zfer_exploid.reset_index(drop=True)
+        self.zfer_exploid = self.zfer_exploid[self.zfer_exploid["Orden"] <= 50000000 ]
         zfer_exploid_mecanizados = self.zfer_exploid[
             self.zfer_exploid["Operacion1"] == "MECANIZADO"
         ]
@@ -206,6 +246,7 @@ class Programacion_lotes:
         zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
 
         return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas
+    
 
     def agrupacion_material(self, lista_optimizada):
         self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
@@ -290,12 +331,13 @@ class Programacion_lotes:
             on="Tipo_Familia",
             how="left",
         )
-
+        
+        self.lista_agrupada.drop_duplicates(subset = "id_unico", inplace = True)
         return self.lista_agrupada
 
     def evaluar_optimizaciones(self):
         alertas = []
-        cant_max = {
+        self.cant_max = {
             "C.nB": 32,
             "C.nV": 15,
             "C.x5": 12,
@@ -308,7 +350,7 @@ class Programacion_lotes:
             "P.Esp": 16,
         }
         # Evaluar piezas por familia
-        for tipo_familia, max_value in cant_max.items():
+        for tipo_familia, max_value in self.cant_max.items():
             self.zfer_exploid = self.zfer_exploid[
                 self.zfer_exploid["Tipo_Familia"].str.contains(tipo_familia, na=False)
             ]  # Filtrar DF y obtener coincidencias de familia
@@ -407,3 +449,5 @@ class Programacion_lotes:
         secuencia_corte_df = pd.DataFrame(secuencia_corte).reset_index(drop=True)
 
         return secuencia_corte_df
+    
+    

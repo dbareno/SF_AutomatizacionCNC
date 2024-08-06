@@ -41,9 +41,10 @@ lista_agrupada_sorted = lista_agrupada.sort_values(
     ],  # Primero por 'Pintura/Paquete' en orden ascendente, luego por 'Cantidad_Mecanizados' en orden descendente
 )
 lista_agrupada_sorted.drop_duplicates(subset="id_unico", keep="first", inplace=True)
-print("Generando alertas para optimización de material")
+
+print("Generando alertas para optimización de material") 
 alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
-print(alertas)
+print(alertas) #Hasta aquí debería iterar según la cantidad de piezas por lote
 
 print("Generando secuencia para corte de lote")
 lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
@@ -82,3 +83,5 @@ secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(
 )
 
 print(secuencia_corte_lotes)
+
+a = Programacion_lotes.lista_ordenes_iteracion(self_programacion)
