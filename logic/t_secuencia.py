@@ -178,7 +178,7 @@ class T_secuencia:
     def verificar_maquina(self, cristal, maquina_ideal):
         if maquina_ideal == 0 and cristal.get("ClaveModelo") == "01VEXT":
             return False
-        if maquina_ideal == 1 and cristal.get("ClaveModelo") == "01VEXT":
+        elif maquina_ideal == 1 and cristal.get("ClaveModelo") == "01VEXT":
             return False
         columnas_operaciones = [
             "C_Chaflan",
@@ -249,7 +249,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, iteraciones=1000):
+    def optimizar(self, lites, iteraciones=5000):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos)
@@ -325,7 +325,7 @@ class T_secuencia:
         return optimal_k
 
     def secuencia_cnc_optimizada(self, secuencia_optimizada):
-        df_list = []
+        df_cnc = []
         with pd.ExcelWriter("Asignacion_CNC.xlsx") as writer:
             for i, elemento in enumerate(secuencia_optimizada):
                 cnc_name = self.cncs[i]["CNC"]
