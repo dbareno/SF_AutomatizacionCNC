@@ -40,16 +40,19 @@ lista_agrupada_sorted = lista_agrupada.sort_values(
         False,
     ],  # Primero por 'Pintura/Paquete' en orden ascendente, luego por 'Cantidad_Mecanizados' en orden descendente
 )
-
+lista_agrupada_sorted.drop_duplicates(subset="id_unico", keep="first", inplace=True)
 print("Generando alertas para optimización de material")
 alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
+print(alertas)
 
 print("Generando secuencia para corte de lote")
 lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
-orden_corte = "El orden que se debe cortar este frente de carga es: "
+orden_corte = "El orden que se debe cortar este lote de carga es: "
 for _, row in lista_agrupada_sorted.iterrows():
-    orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']}, "
+    orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']} para la familia {row['Tipo_Familia']}, "
 orden_corte = orden_corte.rstrip(", ")
+print(orden_corte)
+
 mecanizados = (
     lista_mecanizados.groupby(["Material", "Tipo_Familia"])["Tiempo"]
     .sum()

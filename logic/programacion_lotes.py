@@ -361,7 +361,7 @@ class Programacion_lotes:
         # Se Agrupan por Tipo_Familia y se calcula el tiempo total de corte para pinturas
         familias = (
             lista_agrupada_sorted.groupby("Tipo_Familia")
-            .apply(lambda df: df[df["Pintura/Paquete"] == "PINTURA"]["corte"].sum())
+            .apply(lambda df: df[df["Pintura/Paquete"] == "PINTURA"]["Tiempo_corte(min)"].sum())
             .reset_index()
             .rename(columns={0: "Tiempo_Pintura"})
         )
@@ -386,8 +386,8 @@ class Programacion_lotes:
             desfase = self.desfases.get(tipo_familia, 0)
 
             # Se calcula el tiempo total de corte para Pintura y Paquete
-            tiempo_pintura = grupo_pintura["corte"].sum()
-            tiempo_paquete = grupo_paquete["corte"].sum()
+            tiempo_pintura = grupo_pintura["Tiempo_corte(min)"].sum()
+            tiempo_paquete = grupo_paquete["Tiempo_corte(min)"].sum()
 
             secuencia_corte.append(
                 {  # Se añaden las filas a la secuencia de corte
