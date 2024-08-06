@@ -46,12 +46,14 @@ print("Generando alertas para optimización de material")
 alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
 #Hasta aquí debería iterar según la cantidad de piezas por lote
 
+
 print("Generando secuencia para corte de lote")
 lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
 orden_corte = "El orden que se debe cortar este lote de carga es: "
 for _, row in lista_agrupada_sorted.iterrows():
     orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']} para la familia {row['Tipo_Familia']}, "
 orden_corte = orden_corte.rstrip(", ")
+print(orden_corte)
 
 
 mecanizados = (
