@@ -331,8 +331,8 @@ class Programacion_lotes:
             on="Tipo_Familia",
             how="left",
         )
-        
         self.lista_agrupada.drop_duplicates(subset = "id_unico", inplace = True)
+        
         return self.lista_agrupada
 
     def evaluar_optimizaciones(self):
@@ -430,6 +430,7 @@ class Programacion_lotes:
             # Se calcula el tiempo total de corte para Pintura y Paquete
             tiempo_pintura = grupo_pintura["Tiempo_corte(min)"].sum()
             tiempo_paquete = grupo_paquete["Tiempo_corte(min)"].sum()
+
 
             secuencia_corte.append(
                 {  # Se añaden las filas a la secuencia de corte

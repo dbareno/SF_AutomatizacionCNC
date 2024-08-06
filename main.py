@@ -81,7 +81,4 @@ print("Asignando secuencias de lotes")
 secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(
     self_programacion, lista_agrupada_sorted
 )
-
 print(secuencia_corte_lotes)
-
-a = Programacion_lotes.lista_ordenes_iteracion(self_programacion)
