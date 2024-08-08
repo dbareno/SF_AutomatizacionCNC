@@ -22,7 +22,7 @@ for index, row in mecanizados_pasadas.iterrows():
     lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
         tiempos["Tiempo"]
     )
-
+    
 print("Agrupando ordenes por materiales")
 agrupacion_materiales = Programacion_lotes.agrupacion_material(
     self_programacion, lista_optimizados
@@ -49,11 +49,7 @@ alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
 
 print("Generando secuencia para corte de lote")
 lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
-orden_corte = "El orden que se debe cortar este lote de carga es: "
-for _, row in lista_agrupada_sorted.iterrows():
-    orden_corte += f"{row['Material']} de tipo {row['Pintura/Paquete']} para la familia {row['Tipo_Familia']}, "
-orden_corte = orden_corte.rstrip(", ")
-print(orden_corte)
+orden_corte = lista_agrupada_sorted[["Material", "Tipo_Familia", "Pintura/Paquete", "Cantidad_Lites", "Cantidad_Mecanizados"]]
 
 
 mecanizados = (
@@ -73,8 +69,9 @@ lista_agrupada_sorted["Desfase"] = lista_agrupada_sorted.apply(
 Programacion_lotes.tiempo_corte_material(self_programacion, lista_agrupada_sorted)
 
 print("Generando secuencias para CNC")
+cant_lites = len(lista_optimizados)
 secuencia_optimizada = T_secuencia.optimizar(
-    self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
+    self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"], cant_lites
 )
 print("Asignando lista final de CNC's")
 T_secuencia.secuencia_cnc_optimizada(self_secuencia, secuencia_optimizada)
