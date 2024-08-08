@@ -22,7 +22,7 @@ for index, row in mecanizados_pasadas.iterrows():
     lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
         tiempos["Tiempo"]
     )
-
+    
 print("Agrupando ordenes por materiales")
 agrupacion_materiales = Programacion_lotes.agrupacion_material(
     self_programacion, lista_optimizados

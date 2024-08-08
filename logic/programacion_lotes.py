@@ -144,7 +144,7 @@ class Programacion_lotes:
             how="left",
         )
         try: 
-            if lista_ordenes_merged.isnull().values.any():
+            if lista_ordenes_merged["Planta"].isnull().values.any():
                 raise ValueError("La lista de ordenes trae valores NaN porque no los encuentra en calendario")     
         except ValueError as e:
             print(e)
@@ -154,7 +154,6 @@ class Programacion_lotes:
                 ordenes_nan.to_excel('ordenes_null.xlsx', index = False)
                 print("Eliminando ordenes con error")
                 lista_ordenes_merged.dropna(subset ="Planta", inplace = True)
-                print("Eliminadas") 
     
         lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
         lista_ordenes_merged["OrdenZFER"] = lista_ordenes_merged["Orden"].astype(str) + lista_ordenes_merged["ZFER"].astype(str)
