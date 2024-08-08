@@ -81,39 +81,6 @@ class T_secuencia:
             },
         }
 
-    def obtener_maquina_optima(self, cristal):
-        columnas_operaciones = [
-            "C_Chaflan",
-            "C_Caja",
-            "C_Bisel",
-            "C_BrilloC",
-            "C_BrilloP",
-            "C_CantoC",
-            "C_CantoP",
-            "C_Notch",
-            "C_Perforaciones",
-        ]
-
-        for i, maquina in enumerate(self.cncs):
-            cnc = maquina["CNC"]
-            if cnc in self.capacidades:
-                if i == 0 and cristal.get("ClaveModelo") == "01VEXT":
-                     break
-                if i == 1 and cristal.get("ClaveModelo") == "01VEXT":
-                     break
-                operaciones_validas = True
-                for columna in columnas_operaciones:
-                    if columna in cristal and cristal[columna] > 0:
-                        if (
-                            columna in self.capacidades[cnc]
-                            and cristal[columna] > self.capacidades[cnc][columna]
-                        ):
-                            operaciones_validas = False
-                            break
-                if operaciones_validas:
-                    return i
-
-        raise ValueError("No hay máquina adecuada para manejar este cristal.")
 
     def distribuir_cristales(self, cristales_por_grupo):
         # Filtrar solo las máquinas operativas
