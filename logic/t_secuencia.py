@@ -82,21 +82,17 @@ class T_secuencia:
         }
 
 
-    def distribuir_cristales(self, cristales_por_grupo):
+    def distribuir_cristales(self, cristales_por_grupo, cant_lites):
         # Filtrar solo las máquinas operativas
         maquinas_operativas = [maquina for maquina in self.cncs if maquina["operativa"]]
         num_maquinas = len(maquinas_operativas)
         maquinas = [[] for _ in range(num_maquinas)]
-        tiempos_mecanizado = [
-            0
-        ] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
-
+        tiempos_mecanizado = [0] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
+    
         # Calcular el tiempo total de mecanizado del buffer y determinar el tiempo máximo teórico por máquina
-        total_tiempo_buffer = sum(
-            cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo
-        )
-        tiempo_maximo_teorico_por_maquina = total_tiempo_buffer / num_maquinas
-
+        total_tiempo_buffer = sum(cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo)
+        tiempo_maximo_teorico_por_maquina = (total_tiempo_buffer / num_maquinas) + (cant_lites/num_maquinas)
+    
         # Reorganizar cristales por clase
         cristales_por_clase = {}
         for grupo in cristales_por_grupo:
@@ -105,42 +101,48 @@ class T_secuencia:
                 if clase not in cristales_por_clase:
                     cristales_por_clase[clase] = []
                 cristales_por_clase[clase].append(cristal)
-
+    
         # Distribuir cristales por clase
         for clase, cristales in cristales_por_clase.items():
             cristales.sort(key=lambda x: x["Perimetro"])  # Ordenar por perímetro
-
-            maquina_idx = 0  # Índice de la máquina actual
+    
             for cristal in cristales:
                 maquina_asignada = False
-                while not maquina_asignada:
-                    try:
-                        if maquina_idx >= num_maquinas:
-                            # Asignar el cristal a la máquina con menor tiempo de mecanizado
-                            maquina_idx = tiempos_mecanizado.index(
-                                min(tiempos_mecanizado)
-                            )
-                            maquinas[maquina_idx].append(cristal)
-                            tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
-                            maquina_asignada = True
-                        else:
-                            # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
-                            if (
-                                self.verificar_maquina(cristal, maquina_idx)
-                                and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"]
-                                <= tiempo_maximo_teorico_por_maquina
-                            ):
-                                maquinas[maquina_idx].append(cristal)
-                                tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
-                                maquina_asignada = True
-                            else:
-                                # Pasar a la siguiente máquina si la actual no puede manejar el cristal o ha alcanzado el tiempo máximo
-                                maquina_idx += 1
-                    except ValueError as e:
-                        print(f"Error: {e}. Cristal no asignado: {cristal['ZFER']}")
+                intentos = 0  # Contador de intentos para evitar loop infinito
+    
+                while not maquina_asignada and intentos < num_maquinas:
+                    maquina_idx = tiempos_mecanizado.index(min(tiempos_mecanizado))
+    
+                    # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
+                    if (
+                        self.verificar_maquina(cristal, maquina_idx)
+                        and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"] <= tiempo_maximo_teorico_por_maquina
+                    ):
+                        maquinas[maquina_idx].append(cristal)
+                        tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
                         maquina_asignada = True
-
+                    else:
+                        intentos += 1
+                        maquina_idx = (maquina_idx + 1) % num_maquinas
+    
+                if not maquina_asignada:
+                    # Filtrar las máquinas operativas que pueden operar con el cristal actual (máquinas 2 a 5)
+                    maquina_idx = min(
+                        range(2, 6),  # Índices de máquinas 2 a 5 (asumiendo que 2 a 5 son los índices correctos)
+                        key=lambda idx: tiempos_mecanizado[idx] if self.verificar_maquina(cristal, idx) else float('inf')
+                    )
+                    
+                    if self.verificar_maquina(cristal, maquina_idx):
+                        maquinas[maquina_idx].append(cristal)
+                        tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
+                    else:
+                        # Si no se puede asignar a ninguna máquina operativa, imprimir un mensaje de error
+                        print(f"Error: No se puede asignar el cristal {cristal['ZFER']} a ninguna máquina disponible.")
+    
         return maquinas
+
+    
+
 
     def verificar_maquina(self, cristal, maquina_ideal):
         if maquina_ideal == 0 and cristal.get("ClaveModelo") == "01VEXT":
@@ -216,10 +218,10 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, iteraciones=50):
+    def optimizar(self, lites, cant_lites, iteraciones=1000):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
-        mejor_distribucion = self.distribuir_cristales(mejor_grupos)
+        mejor_distribucion = self.distribuir_cristales(mejor_grupos, cant_lites)
         lites_sorted = lites.sort_values(by="Perimetro").reset_index(drop=True)
         range_cluster = self.metodo_del_codo(
             lites_sorted["Perimetro"].values.reshape(-1, 1)
@@ -230,7 +232,7 @@ class T_secuencia:
             nuevos_grupos = self.agrupar_lites_kmeans(
                 lites.sample(frac=1).reset_index(drop=True), range_cluster
             )
-            nueva_distribucion = self.distribuir_cristales(nuevos_grupos)
+            nueva_distribucion = self.distribuir_cristales(nuevos_grupos, cant_lites)
             nuevo_valor_objetivo = self.funcion_objetivo(
                 nuevos_grupos
             )  # Evalúar la nueva solución

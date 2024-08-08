@@ -69,8 +69,9 @@ lista_agrupada_sorted["Desfase"] = lista_agrupada_sorted.apply(
 Programacion_lotes.tiempo_corte_material(self_programacion, lista_agrupada_sorted)
 
 print("Generando secuencias para CNC")
+cant_lites = len(lista_optimizados)
 secuencia_optimizada = T_secuencia.optimizar(
-    self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"]
+    self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"], cant_lites
 )
 print("Asignando lista final de CNC's")
 T_secuencia.secuencia_cnc_optimizada(self_secuencia, secuencia_optimizada)
