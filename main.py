@@ -43,7 +43,7 @@ lista_agrupada_sorted = lista_agrupada.sort_values(
 lista_agrupada_sorted.drop_duplicates(subset="id_unico", keep="first", inplace=True)
 
 print("Generando alertas para optimización de material") 
-alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion)
+alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion, lista_optimizados, lista_agrupada)
 #Hasta aquí debería iterar según la cantidad de piezas por lote
 
 
@@ -83,6 +83,27 @@ secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(
 print(secuencia_corte_lotes)
 
 
-a = Programacion_lotes.lista_ordenes_iteracion(self_programacion)
+
+
+
+lista_ordenes_iterada = Programacion_lotes.lista_ordenes_iteracion(self_programacion)
+agrupacion_lotes_familia = Programacion_lotes.grupo_por_familia(self_programacion)
+agrupacion_lotes_familia_materiales = Programacion_lotes.agrupacion_material_iterada(self_programacion, agrupacion_lotes_familia)
+min_grupo = agrupacion_lotes_familia["Grupo"].min()
+max_grupo = agrupacion_lotes_familia["Grupo"].max()
+alertas_totales = []
+for grupo in range(min_grupo, max_grupo + 1):
+    alertas_iterada = Programacion_lotes.evaluar_optimizaciones(
+        self_programacion, 
+        agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo], 
+        agrupacion_lotes_familia_materiales[agrupacion_lotes_familia_materiales["Grupo"] == grupo]
+    )
+    
+    # Almacenar el resultado de la iteración actual en la lista
+    if alertas_iterada:
+        alertas_iterada = [f'{alerta} del grupo {str(grupo)}' for alerta in alertas_iterada]
+        alertas_totales.append(alertas_iterada)
+alertas_totales =  [elemento for elemento in alertas_totales if elemento]
+
 #all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
 #all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]

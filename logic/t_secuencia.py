@@ -218,7 +218,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, cant_lites, iteraciones=1000):
+    def optimizar(self, lites, cant_lites, iteraciones=10):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos, cant_lites)
