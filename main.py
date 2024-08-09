@@ -98,7 +98,7 @@ for grupo in range(min_grupo, max_grupo + 1):
         agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo], 
         agrupacion_lotes_familia_materiales[agrupacion_lotes_familia_materiales["Grupo"] == grupo]
     )
-    
+
     if alertas_iterada:       
         # Crear un DataFrame con la cantidad de alertas
         df_alertas = pd.DataFrame({
