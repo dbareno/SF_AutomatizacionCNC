@@ -112,7 +112,7 @@ with pd.ExcelWriter("alertas_por_grupo.xlsx") as writer:
 # len(dfs_por_grupo[3])
 # all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
 # all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
-=======
+
 agrupacion_lotes_familia_materiales = Programacion_lotes.agrupacion_material_iterada(self_programacion, agrupacion_lotes_familia)
 min_grupo = agrupacion_lotes_familia["Grupo"].min()
 max_grupo = agrupacion_lotes_familia["Grupo"].max()
