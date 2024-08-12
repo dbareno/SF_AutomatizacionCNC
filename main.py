@@ -22,7 +22,7 @@ for index, row in mecanizados_pasadas.iterrows():
     lista_optimizados.loc[lista_optimizados["id_unico"] == id_unico, "Tiempo"] = (
         tiempos["Tiempo"]
     )
-    
+
 print("Agrupando ordenes por materiales")
 agrupacion_materiales = Programacion_lotes.agrupacion_material(
     self_programacion, lista_optimizados
@@ -42,14 +42,24 @@ lista_agrupada_sorted = lista_agrupada.sort_values(
 )
 lista_agrupada_sorted.drop_duplicates(subset="id_unico", keep="first", inplace=True)
 
-print("Generando alertas para optimización de material") 
-alertas = Programacion_lotes.evaluar_optimizaciones(self_programacion, lista_optimizados, lista_agrupada)
-#Hasta aquí debería iterar según la cantidad de piezas por lote
+print("Generando alertas para optimización de material")
+alertas = Programacion_lotes.evaluar_optimizaciones(
+    self_programacion, lista_optimizados, lista_agrupada
+)
+# Hasta aquí debería iterar según la cantidad de piezas por lote
 
 
 print("Generando secuencia para corte de lote")
 lista_agrupada_sorted = lista_agrupada_sorted.reset_index(drop=True)
-orden_corte = lista_agrupada_sorted[["Material", "Tipo_Familia", "Pintura/Paquete", "Cantidad_Lites", "Cantidad_Mecanizados"]]
+orden_corte = lista_agrupada_sorted[
+    [
+        "Material",
+        "Tipo_Familia",
+        "Pintura/Paquete",
+        "Cantidad_Lites",
+        "Cantidad_Mecanizados",
+    ]
+]
 
 
 mecanizados = (
@@ -71,7 +81,9 @@ Programacion_lotes.tiempo_corte_material(self_programacion, lista_agrupada_sorte
 print("Generando secuencias para CNC")
 cant_lites = len(lista_optimizados)
 secuencia_optimizada = T_secuencia.optimizar(
-    self_secuencia, lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"], cant_lites
+    self_secuencia,
+    lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"],
+    cant_lites,
 )
 print("Asignando lista final de CNC's")
 T_secuencia.secuencia_cnc_optimizada(self_secuencia, secuencia_optimizada)
@@ -83,35 +95,34 @@ secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(
 print(secuencia_corte_lotes)
 
 
-
-
-
 lista_ordenes_iterada = Programacion_lotes.lista_ordenes_iteracion(self_programacion)
 agrupacion_lotes_familia = Programacion_lotes.grupo_por_familia(self_programacion)
-agrupacion_lotes_familia_materiales = Programacion_lotes.agrupacion_material_iterada(self_programacion, agrupacion_lotes_familia)
+agrupacion_lotes_familia_materiales = Programacion_lotes.agrupacion_material_iterada(
+    self_programacion, agrupacion_lotes_familia
+)
 min_grupo = agrupacion_lotes_familia["Grupo"].min()
 max_grupo = agrupacion_lotes_familia["Grupo"].max()
 dfs_por_grupo = {}
 for grupo in range(min_grupo, max_grupo + 1):
     alertas_iterada = Programacion_lotes.evaluar_optimizaciones(
-        self_programacion, 
-        agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo], 
-        agrupacion_lotes_familia_materiales[agrupacion_lotes_familia_materiales["Grupo"] == grupo]
+        self_programacion,
+        agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo],
+        agrupacion_lotes_familia_materiales[
+            agrupacion_lotes_familia_materiales["Grupo"] == grupo
+        ],
     )
 
-    if alertas_iterada:       
+    if alertas_iterada:
         # Crear un DataFrame con la cantidad de alertas
-        df_alertas = pd.DataFrame({
-            'Alerta': alertas_iterada
-        })
-        
+        df_alertas = pd.DataFrame({"Alerta": alertas_iterada})
+
         # Almacenar el DataFrame en el diccionario
         dfs_por_grupo[grupo] = df_alertas
 
 # Exportar los DataFrames a un archivo Excel con una hoja por grupo
-with pd.ExcelWriter('alertas_por_grupo.xlsx') as writer:
+with pd.ExcelWriter("alertas_por_grupo.xlsx") as writer:
     for grupo, df in dfs_por_grupo.items():
-        df.to_excel(writer, sheet_name=f'Grupo_{grupo}', index=False)
-#len(dfs_por_grupo[3])
-#all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
-#all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
+        df.to_excel(writer, sheet_name=f"Grupo_{grupo}", index=False)
+# len(dfs_por_grupo[3])
+# all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
+# all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
