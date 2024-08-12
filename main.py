@@ -112,3 +112,31 @@ with pd.ExcelWriter("alertas_por_grupo.xlsx") as writer:
 # len(dfs_por_grupo[3])
 # all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
 # all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
+=======
+agrupacion_lotes_familia_materiales = Programacion_lotes.agrupacion_material_iterada(self_programacion, agrupacion_lotes_familia)
+min_grupo = agrupacion_lotes_familia["Grupo"].min()
+max_grupo = agrupacion_lotes_familia["Grupo"].max()
+dfs_por_grupo = {}
+for grupo in range(min_grupo, max_grupo + 1):
+    alertas_iterada = Programacion_lotes.evaluar_optimizaciones(
+        self_programacion, 
+        agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo], 
+        agrupacion_lotes_familia_materiales[agrupacion_lotes_familia_materiales["Grupo"] == grupo]
+    )
+
+    if alertas_iterada:       
+        # Crear un DataFrame con la cantidad de alertas
+        df_alertas = pd.DataFrame({
+            'Alerta': alertas_iterada
+        })
+        
+        # Almacenar el DataFrame en el diccionario
+        dfs_por_grupo[grupo] = df_alertas
+
+# Exportar los DataFrames a un archivo Excel con una hoja por grupo
+with pd.ExcelWriter('alertas_por_grupo.xlsx') as writer:
+    for grupo, df in dfs_por_grupo.items():
+        df.to_excel(writer, sheet_name=f'Grupo_{grupo}', index=False)
+#len(dfs_por_grupo[3])
+#all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
+#all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
