@@ -42,7 +42,7 @@ lista_agrupada_sorted = lista_agrupada.sort_values(
 )
 lista_agrupada_sorted.drop_duplicates(subset="id_unico", keep="first", inplace=True)
 
-print("Generando alertas para optimización de material")
+print("Generando alertas para lista de ordenes sin tener encuenta la cantidad max por familia")
 alertas = Programacion_lotes.evaluar_optimizaciones(
     self_programacion, lista_optimizados, lista_agrupada
 )
@@ -94,34 +94,20 @@ secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(
 )
 print(secuencia_corte_lotes)
 
-
+print("Generando iteracion de ordenes por familia")
 lista_ordenes_iterada = Programacion_lotes.lista_ordenes_iteracion(self_programacion)
 agrupacion_lotes_familia = Programacion_lotes.grupo_por_familia(self_programacion)
 agrupacion_lotes_familia_materiales = Programacion_lotes.agrupacion_material_iterada(
     self_programacion, agrupacion_lotes_familia
 )
-min_grupo = agrupacion_lotes_familia["Grupo"].min()
-max_grupo = agrupacion_lotes_familia["Grupo"].max()
-dfs_por_grupo = {}
-for grupo in range(min_grupo, max_grupo + 1):
-    alertas_iterada = Programacion_lotes.evaluar_optimizaciones(
-        self_programacion,
-        agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo],
-        agrupacion_lotes_familia_materiales[
-            agrupacion_lotes_familia_materiales["Grupo"] == grupo
-        ],
-    )
 
-    if alertas_iterada:
-        # Crear un DataFrame con la cantidad de alertas
-        df_alertas = pd.DataFrame({"Alerta": alertas_iterada})
-
-        # Almacenar el DataFrame en el diccionario
-        dfs_por_grupo[grupo] = df_alertas
-
+print("Evaluando optimizaciones para iteracion")
+alertas_lotes_familia = Programacion_lotes.evaluar_iteracion(self_programacion, agrupacion_lotes_familia, agrupacion_lotes_familia_materiales)
+mejor_agrupacion_lotes_familia, mejor_agrupacion_lotes_familia_materiales, mejor_alertas = Programacion_lotes.optimizar_agrupaciones(self_programacion)
+print("Exportando alertas en alertas_por_grupo.xlsx")
 # Exportar los DataFrames a un archivo Excel con una hoja por grupo
 with pd.ExcelWriter("alertas_por_grupo.xlsx") as writer:
-    for grupo, df in dfs_por_grupo.items():
+    for grupo, df in mejor_alertas.items():
         df.to_excel(writer, sheet_name=f"Grupo_{grupo}", index=False)
 # len(dfs_por_grupo[3])
 # all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]

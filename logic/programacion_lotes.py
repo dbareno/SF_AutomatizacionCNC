@@ -19,6 +19,8 @@ class Programacion_lotes:
         self.calendario = SqlUtilities.get_database_calendar(query)
         query = "SELECT * FROM SF_TiemposMecanizado"  # Obligatoria
         self.auxiliar_mecanizado = SqlUtilities.get_database_sf(query)
+        query = "SELECT * FROM SF_TiemposMecanizado_ZFER"  # Obligatoria
+        self.tmec_zfer = SqlUtilities.get_database_sf(query)
         file_path = (
             "data_loader/SF_Tabla_Area_Cristal.xlsx"  # Obligatoria para opt cristal
         )
@@ -158,26 +160,22 @@ class Programacion_lotes:
 
         return self.lista_orden_iterada
 
-    def grupo_por_familia(self):
+    def grupo_por_familia(self, incremento=0):
         grupos = []
         grupo_num = 1
-
+    
         for familia, group_df in self.lista_orden_iterada.groupby("Tipo_Familia"):
-            max_cant = self.cant_max.get(
-                familia, len(group_df)
-            )  # Obtener el máximo permitido por familia
-
-            for i in range(
-                0, len(group_df), max_cant
-            ):  # divide el grupo en subgrupos según el máximo permitido
+            max_cant = self.cant_max.get(familia, len(group_df)) + incremento
+    
+            for i in range(0, len(group_df), max_cant):
                 subgrupo = group_df.iloc[i : i + max_cant].copy()
                 subgrupo["Grupo"] = grupo_num
                 grupos.append(subgrupo)
                 grupo_num += 1
-
-        # Concatenar todos los subgrupos
+    
         df_grupos = pd.concat(grupos).reset_index(drop=True)
         return df_grupos
+
 
     def tratamiento_datos_optimizados(self):
 
@@ -306,6 +304,136 @@ class Programacion_lotes:
         zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
 
         return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas
+
+    """def tratamiento_datos_nulls(self, ordenes_null):
+        
+        lista_null_merged = pd.merge(
+            ordenes_null,
+            self.t_mec_ZFER,
+            left_on="Orden",
+            right_on="Orden",
+            how="left",
+        )
+        try:
+            if lista_ordenes_merged["Planta"].isnull().values.any():
+                raise ValueError(
+                    "La lista de ordenes trae valores NaN porque no los encuentra en calendario"
+                )
+        except ValueError as e:
+            print(e)
+            if e:
+                ordenes_nan = lista_ordenes_merged[
+                    lista_ordenes_merged["Planta"].isnull()
+                ]
+                print("guardando ordenes con error en odenes_null.xlsx")
+                ordenes_nan.to_excel("ordenes_null.xlsx", index=False)
+                print("Eliminando ordenes con error")
+                lista_ordenes_merged.dropna(subset="Planta", inplace=True)
+
+        lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
+        lista_ordenes_merged["OrdenZFER"] = lista_ordenes_merged["Orden"].astype(
+            str
+        ) + lista_ordenes_merged["ZFER"].astype(str)
+        lista_ordenes_merged = lista_ordenes_merged.drop(columns=["Orden"])
+        self.auxiliar_mecanizado["OrdenZFER"] = self.auxiliar_mecanizado[
+            "Orden"
+        ].astype(str) + self.auxiliar_mecanizado["ZFER"].astype(str)
+        self.zfer_exploid = pd.merge(
+            lista_ordenes_merged,
+            self.auxiliar_mecanizado,
+            on=("OrdenZFER", "ZFER"),
+            how="inner",
+        )
+        self.zfer_exploid = self.zfer_exploid[
+            [
+                "Orden",
+                "ZFER",
+                "Parte",
+                "Familia",
+                "ColorTOC",
+                "CantHerramental",
+                "ClaveModelo",
+                "Mercado",
+                "PlanCurve",
+                "TempladoQuimico",
+                "Cliente",
+                "ClienteDespacho",
+                "Material",
+                "Largo_y",
+                "Ancho",
+                "Perimetro",
+                "Area_y",
+                "Operacion1",
+                "Operacion2",
+                "C_Chaflan",
+                "C_Caja",
+                "C_Bisel",
+                "C_BrilloC",
+                "C_BrilloP",
+                "C_CantoC",
+                "C_CantoP",
+            ]
+        ]
+        self.zfer_exploid["Cliente_Despacho"] = self.zfer_exploid.apply(
+            lambda row: (
+                row["ClienteDespacho"]
+                if pd.notna(row["ClienteDespacho"]) and row["ClienteDespacho"] != ""
+                else row["Cliente"]
+            ),
+            axis=1,
+        )
+        self.zfer_exploid = self.zfer_exploid.merge(
+            self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
+            on="Cliente_Despacho",
+            how="left",
+        )
+        self.zfer_exploid["Tipo_Familia"] = self.zfer_exploid.apply(
+            self.asignar_tipo_familia, axis=1
+        )
+        self.zfer_exploid.drop(
+            columns=[
+                "Familia",
+                "Mercado",
+                "PlanCurve",
+                "TempladoQuimico",
+                "Cliente",
+                "ClienteDespacho",
+                "proyecto",
+            ],
+            inplace=True,
+        )
+        self.zfer_exploid["C_Notch"] = 0
+        self.zfer_exploid["C_Perforaciones"] = 0
+        self.zfer_exploid["ZFER"] = self.zfer_exploid["ZFER"].astype(int).astype(str)
+        self.zfer_exploid["id_unico"] = self.zfer_exploid.apply(
+            lambda row: str(row["Orden"])
+            + str(int(row["ZFER"]))
+            + str(row["ClaveModelo"]),
+            axis=1,
+        )
+        self.zfer_exploid["C_Perforaciones"] = 0
+        self.zfer_exploid["Tiempo"] = pd.NA
+        self.zfer_exploid["Tamano"] = self.zfer_exploid["Area_y"].apply(
+            lambda x: "GRANDE" if x > 0.9 else "PEQUENA"
+        )
+        self.zfer_exploid.drop_duplicates(subset="id_unico", keep="first", inplace=True)
+        self.zfer_exploid.rename(columns={"Parte": "PartShort"}, inplace=True)
+        self.zfer_exploid.rename(columns={"Largo_y": "LARGO"}, inplace=True)
+        self.zfer_exploid.rename(columns={"Ancho": "ANCHO"}, inplace=True)
+        self.zfer_exploid.rename(columns={"Area_y": "AREA"}, inplace=True)
+        self.zfer_exploid = self.zfer_exploid.reset_index(drop=True)
+        zfer_exploid_mecanizados = self.zfer_exploid[
+            self.zfer_exploid["Operacion1"] == "MECANIZADO"
+        ]
+        zfer_exploid_mecanizados = zfer_exploid_mecanizados.reset_index(drop=True)
+        zfer_exploid_pinturas = self.zfer_exploid[
+            self.zfer_exploid["Operacion2"] == "VITRIFICADO"
+        ]
+        zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
+
+        return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas"""
+
+        
 
     def agrupacion_material(self, lista_optimizada):
         self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
@@ -594,3 +722,62 @@ class Programacion_lotes:
         self.lista_agrupada.drop_duplicates(subset="id_unico", inplace=True)
 
         return self.lista_agrupada
+    
+    def evaluar_iteracion(self, agrupacion_lotes_familia, agrupacion_lotes_familia_materiales):
+        min_grupo = agrupacion_lotes_familia["Grupo"].min()
+        max_grupo = agrupacion_lotes_familia["Grupo"].max()
+        alertas_lotes_familia = {}        
+        for grupo in range(min_grupo, max_grupo + 1):
+            alertas_iterada = self.evaluar_optimizaciones(
+                agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo],
+                agrupacion_lotes_familia_materiales[
+                    agrupacion_lotes_familia_materiales["Grupo"] == grupo
+                ],
+            )
+
+            if alertas_iterada:
+                # Crear un DataFrame con la cantidad de alertas
+                df_alertas = pd.DataFrame({"Alerta": alertas_iterada})
+
+                # Almacenar el DataFrame en el diccionario
+                alertas_lotes_familia[grupo] = df_alertas
+                
+        return alertas_lotes_familia
+
+    def optimizar_agrupaciones(self):
+        mejor_alertas = None
+        mejor_agrupacion_lotes_familia = None
+        mejor_agrupacion_lotes_familia_materiales = None
+    
+        for incremento in range(0, 30):  # Ajusta el rango según lo que necesites
+
+            # Generar iteración de órdenes por familia
+            lista_ordenes_iterada = self.lista_ordenes_iteracion()
+            
+            # Agrupar por familia con el tamaño ajustado del grupo
+            agrupacion_lotes_familia = self.grupo_por_familia(incremento)
+            
+            # Agrupar materiales según los grupos
+            agrupacion_lotes_familia_materiales = self.agrupacion_material_iterada(agrupacion_lotes_familia)
+            
+            # Evaluar optimizaciones
+            alertas_lotes_familia = self.evaluar_iteracion(agrupacion_lotes_familia, agrupacion_lotes_familia_materiales)
+            
+            # Comparar y almacenar el mejor resultado
+            if mejor_alertas is None or len(alertas_lotes_familia) < len(mejor_alertas):
+                mejor_alertas = alertas_lotes_familia
+                mejor_agrupacion_lotes_familia = agrupacion_lotes_familia
+                mejor_agrupacion_lotes_familia_materiales = agrupacion_lotes_familia_materiales
+                mejor_incremento = incremento
+            
+            # Si encuentras una iteración con 0 alertas, puedes detener el ciclo
+            if len(alertas_lotes_familia) == 0:
+                break
+    
+        # Al final del ciclo, mejor_alertas contendrá las alertas del mejor agrupamiento
+        print(f"Mejor agrupación fue encontrada con menor número de alertas con incremento de {mejor_incremento}")
+
+        
+        return mejor_agrupacion_lotes_familia, mejor_agrupacion_lotes_familia_materiales, mejor_alertas
+
+
