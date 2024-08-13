@@ -79,10 +79,10 @@ lista_agrupada_sorted["Desfase"] = lista_agrupada_sorted.apply(
 Programacion_lotes.tiempo_corte_material(self_programacion, lista_agrupada_sorted)
 
 print("Generando secuencias para CNC")
-cant_lites = len(lista_optimizados)
+cant_lites = len(lista_mecanizados)
 secuencia_optimizada = T_secuencia.optimizar(
     self_secuencia,
-    lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"],
+    lista_optimizados[(lista_optimizados["Operacion1"] == "MECANIZADO") & (lista_optimizados["Operacion2"] == "VITRIFICADO")],
     cant_lites,
 )
 print("Asignando lista final de CNC's")
@@ -140,3 +140,5 @@ with pd.ExcelWriter('alertas_por_grupo.xlsx') as writer:
 #len(dfs_por_grupo[3])
 #all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
 #all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
+
+print("Finalizado")
