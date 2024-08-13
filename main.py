@@ -82,7 +82,7 @@ print("Generando secuencias para CNC")
 cant_lites = len(lista_mecanizados)
 secuencia_optimizada = T_secuencia.optimizar(
     self_secuencia,
-    lista_optimizados[(lista_optimizados["Operacion1"] == "MECANIZADO") & (lista_optimizados["Operacion2"] == "VITRIFICADO")],
+    lista_optimizados[lista_optimizados["Operacion1"] == "MECANIZADO"],
     cant_lites,
 )
 print("Asignando lista final de CNC's")

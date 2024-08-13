@@ -13,7 +13,7 @@ class Programacion_lotes:
         file_path = "data_loader/Histórico Lotes.xlsx"  # No necesaria
         self.plan_lotes = pd.read_excel(file_path, sheet_name="CONTROL PLAN CORTE")
         file_path = "data_loader/ordenes_optimizadas.xlsx"  # Lista de entrada
-        self.lista_ordenes = pd.read_excel(file_path)
+        self.lista_ordenes = pd.read_excel(file_path, sheet_name="ordenes")
         self.self_sql = SqlUtilities()
         query = "SELECT * FROM TCAL_CALENDARIO_COLOMBIA_DIRECT"  # Obligatoria
         self.calendario = SqlUtilities.get_database_calendar(query)
@@ -218,6 +218,7 @@ class Programacion_lotes:
             [
                 "Orden",
                 "ZFER",
+                "Prioridad",
                 "Parte",
                 "Familia",
                 "ColorTOC",
@@ -631,7 +632,7 @@ class Programacion_lotes:
             
             if len(alertas_lotes_familia) == 0: #Break para caso ideal
                 break
-        print(f"Mejor agrupación fue encontrada con menor número de alertas con incremento de {mejor_incremento}")
+        print(f"Mejor agrupación fue encontrada con menor número de alertas con incremento de {mejor_incremento} ordenes")
         return mejor_agrupacion_lotes_familia, mejor_agrupacion_lotes_familia_materiales, mejor_alertas
 
 
