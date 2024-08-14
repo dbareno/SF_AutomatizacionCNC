@@ -332,6 +332,7 @@ class T_secuencia:
                 prioridad = [grupo["Prioridad"] for grupo in secuencia_optimizada[i]]
                 tipo_cristal = [grupo["Operacion2"] for grupo in secuencia_optimizada[i]]
 
+
                 # Calcular la suma de tiempos y el tiempo adicional
                 suma_tiempos = sum(tiempos)
                 tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(
@@ -353,6 +354,7 @@ class T_secuencia:
                         "TiempoTotal": [tiempo_total] * len(tiempos),
                         "Prioridad": prioridad,
                         "Pintura": tipo_cristal
+
                     }
                 )
 
