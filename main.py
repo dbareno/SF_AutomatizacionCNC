@@ -72,7 +72,7 @@ lista_agrupada_sorted = pd.merge(
 )
 lista_agrupada_sorted["Desfase"] = lista_agrupada_sorted.apply(
     lambda row: Programacion_lotes.obtener_desfase(
-        row["Tipo_Familia"], row["Pintura/Paquete"], self_programacion.desfases
+        row["Tipo_Familia"], row["Pintura/Paquete"], self_programacion.desfases_lite
     ),
     axis=1,
 )

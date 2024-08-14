@@ -7,40 +7,24 @@ from datetime import datetime, timedelta
 class Programacion_lotes:
 
     def __init__(self):
-
-        file_path = "data_loader/Histórico Lotes.xlsx"  # No necesaria
-        self.lista_corte = pd.read_excel(file_path, sheet_name="Lotes")
-        file_path = "data_loader/Histórico Lotes.xlsx"  # No necesaria
-        self.plan_lotes = pd.read_excel(file_path, sheet_name="CONTROL PLAN CORTE")
-        file_path = "data_loader/ordenes_optimizadas.xlsx"  # Lista de entrada
+        
+        #Cargar datos input
+        file_path="data_loader/ordenes_optimizadas.xlsx"
+        self.plan_lotes = pd.read_excel(file_path, sheet_name="secuencia_lotes")
         self.lista_ordenes = pd.read_excel(file_path, sheet_name="ordenes")
         self.self_sql = SqlUtilities()
-        query = "SELECT * FROM TCAL_CALENDARIO_COLOMBIA_DIRECT"  # Obligatoria
-        self.calendario = SqlUtilities.get_database_calendar(query)
-        query = "SELECT * FROM SF_TiemposMecanizado"  # Obligatoria
-        self.auxiliar_mecanizado = SqlUtilities.get_database_sf(query)
-        file_path = (
-            "data_loader/SF_Tabla_Area_Cristal.xlsx"  # Obligatoria para opt cristal
-        )
-        self.lista_cristal = pd.read_excel(file_path)
-        file_path = "data_loader/Cliente_Proyectos.xlsx"  # Obligatoria para familias
-        self.lista_proyectos = pd.read_excel(file_path)
-        self.desfases = {
-            "C.nB": 300,
-            "C.nV": 180,
-            "C.x5": 360,
-            "C.nA": 0,
-            "P.partBoV": 240,
-            "P.x5": 300,
-            "P.nVProy": 300,
-            "P.nAProy": 0,
-            "P.nAProyTQ": 360,
-            "P.Esp": 0,
-        }  # convertirlo en lectura excel #Obligatorio para desfases entre pintura paquete
-        file_path = "data_loader/SF_Tiempos_Desfase.xlsx"
-        self.lista_desfase = pd.read_excel(
-            file_path, sheet_name="Lite"
-        )  # desfase por lite
+        
+        #Datos SQL
+        self.self_sql = SqlUtilities()
+        self.calendario = SqlUtilities.get_database_calendar("SELECT * FROM TCAL_CALENDARIO_COLOMBIA_DIRECT")
+        self.auxiliar_mecanizado = SqlUtilities.get_database_sf("SELECT * FROM SF_TiemposMecanizado")
+        
+        #Cargar auxiliares
+        self.lista_cristal = pd.read_excel("data_loader/SF_Tabla_Area_Cristal.xlsx")
+        self.lista_proyectos = pd.read_excel("data_loader/Cliente_Proyectos.xlsx")
+        self.desfases_lite = pd.read_excel("data_loader/SF_Tiempos_Desfase.xlsx", sheet_name="Lite")
+        self.desfases_lote = pd.read_excel("data_loader/SF_Tiempos_Desfase.xlsx", sheet_name="Lote")
+        
 
     def asignar_tipo_familia(self, row):
         if row["Mercado"] == "Benteler":
@@ -113,7 +97,6 @@ class Programacion_lotes:
                 "ClienteDespacho",
             ]
         ]
-        # self.lista_orden_iterada = self.lista_orden_iterada[self.lista_orden_iterada["Orden"] <= 50000000 ]
         self.lista_orden_iterada["Cliente_Despacho"] = self.lista_orden_iterada.apply(
             lambda row: (
                 row["ClienteDespacho"]
@@ -383,7 +366,7 @@ class Programacion_lotes:
         )
         self.lista_agrupada = pd.merge(
             self.lista_agrupada,
-            self.lista_desfase[["Tipo_Familia", "corte"]],
+            self.desfases_lite[["Tipo_Familia", "corte"]],
             on="Tipo_Familia",
             how="left",
         )
@@ -405,11 +388,10 @@ class Programacion_lotes:
             "P.nAProyTQ": 17,
             "P.Esp": 16,
         }
-        # Evaluar piezas por familia
-        for tipo_familia, max_value in self.cant_max.items():
+        for tipo_familia, max_value in self.cant_max.items():#Evalua piezas por familia
             df = df[
-                df["Tipo_Familia"].str.contains(tipo_familia, na=False)
-            ]  # Filtrar DF y obtener coincidencias de familia
+                df["Tipo_Familia"].str.contains(tipo_familia, na=False)#Filtra DF y obtener coincidencias de familia
+            ]  
             if not df.empty:  # Si hay coincidencias verificar cantidades
                 cantidad_ordenes_familia = df["Orden"].nunique()
                 if cantidad_ordenes_familia < max_value:
@@ -483,7 +465,7 @@ class Programacion_lotes:
             grupo_paquete = grupo[grupo["Pintura/Paquete"] == "PAQUETE"]
 
             # Se obtiene el desfase para esta familia
-            desfase = self.desfases.get(tipo_familia, 0)
+            desfase = self.desfases_lite.get(tipo_familia, 0)
 
             # Se calcula el tiempo total de corte para Pintura y Paquete
             tiempo_pintura = grupo_pintura["Tiempo_corte(min)"].sum()
@@ -583,7 +565,7 @@ class Programacion_lotes:
 
         self.lista_agrupada = pd.merge(
             self.lista_agrupada,
-            self.lista_desfase[["Tipo_Familia", "corte"]],
+            self.desfases_lite[["Tipo_Familia", "corte"]],
             on="Tipo_Familia",
             how="left",
         )
