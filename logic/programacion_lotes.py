@@ -55,87 +55,36 @@ class Programacion_lotes:
 
     def lista_ordenes_iteracion(self):
 
-        lista_ordenes_merged = pd.merge(
-            self.lista_ordenes,
-            self.calendario,
-            left_on="Orden",
-            right_on="Orden",
-            how="left",
-        )
-        lista_ordenes_merged.dropna(subset="Planta", inplace=True)
-        lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
-        lista_ordenes_merged["OrdenZFER"] = lista_ordenes_merged["Orden"].astype(
-            str
-        ) + lista_ordenes_merged["ZFER"].astype(str)
-        lista_ordenes_merged = lista_ordenes_merged.drop(columns=["Orden"])
-        self.auxiliar_mecanizado["OrdenZFER"] = self.auxiliar_mecanizado[
-            "Orden"
-        ].astype(str) + self.auxiliar_mecanizado["ZFER"].astype(str)
-        self.lista_orden_iterada = pd.merge(
-            lista_ordenes_merged,
-            self.auxiliar_mecanizado,
-            on=("OrdenZFER", "ZFER"),
-            how="inner",
-        )
+        merged = pd.merge(self.lista_ordenes, self.calendario, on="Orden", how="left")
+        merged.dropna(subset="Planta", inplace=True)
+
+        merged["OrdenZFER"] = merged["Orden"].astype(str) + merged["ZFER"].astype(int).astype(str)
+        self.auxiliar_mecanizado["OrdenZFER"] = self.auxiliar_mecanizado["Orden"].astype(str) + self.auxiliar_mecanizado["ZFER"].astype(str)
+        self.auxiliar_mecanizado["ZFER"] = self.auxiliar_mecanizado["ZFER"].astype(str)
+        self.lista_orden_iterada = pd.merge(merged, self.auxiliar_mecanizado, on=("OrdenZFER", "ZFER"), how="inner")
+        self.lista_orden_iterada.rename(columns = {"Orden_x":"Orden"}, inplace = True)
         self.lista_orden_iterada = self.lista_orden_iterada[
-            [
-                "Orden",
-                "ZFER",
-                "Parte",
-                "Familia",
-                "ColorTOC",
-                "CantHerramental",
-                "ClaveModelo",
-                "Operacion2",
-                "Operacion1",
-                "Material",
-                "Area_y",
-                "Mercado",
-                "PlanCurve",
-                "TempladoQuimico",
-                "Cliente",
-                "ClienteDespacho",
-            ]
+            ["Orden", "ZFER", "Parte", "Familia", "ColorTOC", "CantHerramental",
+             "ClaveModelo", "Operacion2", "Operacion1", "Material", "Area_y", "Mercado", 
+             "PlanCurve", "TempladoQuimico", "Cliente", "ClienteDespacho"]
         ]
+        
         self.lista_orden_iterada["Cliente_Despacho"] = self.lista_orden_iterada.apply(
-            lambda row: (
-                row["ClienteDespacho"]
-                if pd.notna(row["ClienteDespacho"]) and row["ClienteDespacho"] != ""
-                else row["Cliente"]
-            ),
-            axis=1,
+            lambda row: row["ClienteDespacho"] if pd.notna(row["ClienteDespacho"]) and row["ClienteDespacho"] != "" else row["Cliente"], axis=1
         )
-        self.lista_orden_iterada = self.lista_orden_iterada.merge(
-            self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
-            on="Cliente_Despacho",
-            how="left",
-        )
-        self.lista_orden_iterada["Tipo_Familia"] = self.lista_orden_iterada.apply(
-            self.asignar_tipo_familia, axis=1
-        )
-        self.lista_orden_iterada.drop(
-            columns=[
-                "Familia",
-                "Mercado",
-                "PlanCurve",
-                "TempladoQuimico",
-                "Cliente",
-                "ClienteDespacho",
-                "proyecto",
-                "Parte",
-                "Cliente_Despacho",
-            ],
-            inplace=True,
-        )
-        self.lista_orden_iterada["Tamano"] = self.lista_orden_iterada["Area_y"].apply(
-            lambda x: "GRANDE" if x > 0.9 else "PEQUENA"
-        )
+        
+        self.lista_orden_iterada = self.lista_orden_iterada.merge(self.lista_proyectos[["Cliente_Despacho", "proyecto"]], on="Cliente_Despacho", how="left")
+        self.lista_orden_iterada["Tipo_Familia"] = self.lista_orden_iterada.apply(self.asignar_tipo_familia, axis=1)
+        
+        self.lista_orden_iterada.drop(columns=[
+            "Familia", "Mercado", "PlanCurve", "TempladoQuimico", "Cliente", 
+            "ClienteDespacho", "proyecto", "Parte", "Cliente_Despacho"
+        ], inplace=True)
+        
+        self.lista_orden_iterada["Tamano"] = self.lista_orden_iterada["Area_y"].apply(lambda x: "GRANDE" if x > 0.9 else "PEQUENA")
         self.lista_orden_iterada.rename(columns={"Area_y": "AREA"}, inplace=True)
         self.lista_orden_iterada["id_unico"] = self.lista_orden_iterada.apply(
-            lambda row: str(row["Orden"])
-            + str(int(row["ZFER"]))
-            + str(row["ClaveModelo"]),
-            axis=1,
+            lambda row: f"{row['Orden']}{int(row['ZFER'])}{row['ClaveModelo']}", axis=1
         )
         self.lista_orden_iterada.drop_duplicates(subset="Orden", inplace=True)
 
