@@ -328,62 +328,46 @@ class Programacion_lotes:
         )
 
     def generar_secuencia_corte(self, lista_agrupada_sorted):
-        # Inicializa la lista para almacenar la secuencia
-        secuencia_corte = []
-
-        # Se Agrupan por Tipo_Familia y se calcula el tiempo total de corte para pinturas
+        #Agrupar por Tipo_Familia y calcular el tiempo total de corte para Pintura
         familias = (
-            lista_agrupada_sorted.groupby("Tipo_Familia")
-            .apply(
-                lambda df: df[df["Pintura/Paquete"] == "PINTURA"][
-                    "Tiempo_corte(min)"
-                ].sum()
-            )
-            .reset_index()
-            .rename(columns={0: "Tiempo_Pintura"})
+            lista_agrupada_sorted[lista_agrupada_sorted["Pintura/Paquete"] == "PINTURA"]
+            .groupby("Tipo_Familia")["Tiempo_corte(min)"]
+            .sum()
+            .reset_index(name="Tiempo_Pintura")
+            .sort_values(by="Tiempo_Pintura", ascending=False)
         )
 
-        # Se Ordenan las familias por el total de tiempo de corte para Pintura en orden descendente
-        familias = familias.sort_values(by="Tiempo_Pintura", ascending=False)
+        #Crear la secuencia de corte
+        secuencia_corte = []
 
-        # Se Itera sobre cada familia ordenada
         for _, row in familias.iterrows():
             tipo_familia = row["Tipo_Familia"]
 
-            # Se Filtra el grupo por Tipo_Familia
+            #Filtrar por Tipo_Familia
             grupo = lista_agrupada_sorted[
                 lista_agrupada_sorted["Tipo_Familia"] == tipo_familia
             ]
 
-            # Se divide el grupo en Pintura y Paquete
-            grupo_pintura = grupo[grupo["Pintura/Paquete"] == "PINTURA"]
-            grupo_paquete = grupo[grupo["Pintura/Paquete"] == "PAQUETE"]
-
-            # Se obtiene el desfase para esta familia
+            #Calcular tiempos
+            tiempo_pintura = row["Tiempo_Pintura"]
+            tiempo_paquete = grupo[grupo["Pintura/Paquete"] == "PAQUETE"]["Tiempo_corte(min)"].sum()
             desfase = self.desfases_lite.get(tipo_familia, 0)
 
-            # Se calcula el tiempo total de corte para Pintura y Paquete
-            tiempo_pintura = grupo_pintura["Tiempo_corte(min)"].sum()
-            tiempo_paquete = grupo_paquete["Tiempo_corte(min)"].sum()
+            #Añadir filas a la secuencia de corte
+            secuencia_corte.append({
+                "Tipo_Familia": tipo_familia,
+                "Pintura/Paquete": "PINTURA",
+                "Tiempo_Acumulado": tiempo_pintura,
+            })
 
-            secuencia_corte.append(
-                {  # Se añaden las filas a la secuencia de corte
-                    "Tipo_Familia": tipo_familia,
-                    "Pintura/Paquete": "PINTURA",
-                    "Tiempo_Acumulado": tiempo_pintura,
-                }
-            )
+            secuencia_corte.append({
+                "Tipo_Familia": tipo_familia,
+                "Pintura/Paquete": "PAQUETE",
+                "Tiempo_Acumulado": tiempo_pintura + desfase + tiempo_paquete,
+            })
 
-            secuencia_corte.append(
-                {
-                    "Tipo_Familia": tipo_familia,
-                    "Pintura/Paquete": "PAQUETE",
-                    "Tiempo_Acumulado": tiempo_pintura + desfase + tiempo_paquete,
-                }
-            )
-        secuencia_corte_df = pd.DataFrame(secuencia_corte).reset_index(drop=True)
+        return pd.DataFrame(secuencia_corte).reset_index(drop=True)
 
-        return secuencia_corte_df
 
     def agrupacion_material_iterada(self, lista_optimizada):
         self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
