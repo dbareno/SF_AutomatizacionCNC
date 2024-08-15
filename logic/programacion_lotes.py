@@ -286,35 +286,32 @@ class Programacion_lotes:
             "P.nAProyTQ": 17,
             "P.Esp": 16,
         }
-        for tipo_familia, max_value in self.cant_max.items():#Evalua piezas por familia
-            df = df[
-                df["Tipo_Familia"].str.contains(tipo_familia, na=False)#Filtra DF y obtener coincidencias de familia
-            ]  
-            if not df.empty:  # Si hay coincidencias verificar cantidades
-                cantidad_ordenes_familia = df["Orden"].nunique()
-                if cantidad_ordenes_familia < max_value:
+    # Evaluar piezas por familia
+        for tipo_familia, max_value in self.cant_max.items():
+            df_familia = df[df["Tipo_Familia"].str.contains(tipo_familia, na=False)]
+            cantidad_ordenes_familia = df_familia["Orden"].nunique()
+            
+            if not df_familia.empty:
+                if cantidad_ordenes_familia != max_value:
+                    comparacion = "menos" if cantidad_ordenes_familia < max_value else "más"
                     alertas.append(
-                        f"Alerta: {tipo_familia} tiene menos órdenes ({cantidad_ordenes_familia}) que el valorideal ({max_value})."
+                        f"Alerta: {tipo_familia} tiene {comparacion} órdenes ({cantidad_ordenes_familia}) que el valor ideal ({max_value})."
                     )
-                elif cantidad_ordenes_familia > max_value:
-                    alertas.append(
-                        f"Alerta: {tipo_familia} tiene más órdenes ({cantidad_ordenes_familia}) que el valor ideal ({max_value})."
-                    )
-        # Evaluar relacion de piezas pequeñas y piezas grandes
-        condicion1 = df_agrupado[df_agrupado["Relacion_Pequenas"] < 0.75]
-        for index, row in condicion1.iterrows():
-            mensaje = f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']})"
-            alertas.append(mensaje)
 
-        # Evaluar Cantidad Cristal para corte
-        condicion2 = df_agrupado[
-            (df_agrupado["Cantidad_cristales"] < 2)
-            & ((df_agrupado["Cantidad_cristales"] % 1) < 0.5)
-        ]
-        for index, row in condicion2.iterrows():
-            porcentaje = row["Cantidad_cristales"] % 1
-            mensaje = f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de cristales menor a 2 con optimización de {porcentaje*100}%"
-            alertas.append(mensaje)
+        # Evaluar relación de piezas pequeñas y piezas grandes
+        for _, row in df_agrupado[df_agrupado["Relacion_Pequenas"] < 0.75].iterrows():
+            alertas.append(
+                f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']})"
+            )
+
+        # Evaluar cantidad de cristales para corte
+        for _, row in df_agrupado[
+            (df_agrupado["Cantidad_cristales"] < 2) & ((df_agrupado["Cantidad_cristales"] % 1) < 0.5)
+        ].iterrows():
+            porcentaje = row["Cantidad_cristales"] % 1 * 100
+            alertas.append(
+                f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de cristales menor a 2 con optimización de {porcentaje:.2f}%"
+            )
 
         return alertas
 
