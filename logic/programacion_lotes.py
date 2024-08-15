@@ -7,24 +7,30 @@ from datetime import datetime, timedelta
 class Programacion_lotes:
 
     def __init__(self):
-        
-        #Cargar datos input
-        file_path="data_loader/ordenes_optimizadas.xlsx"
+        # Cargar datos input
+        file_path = "data_loader/ordenes_optimizadas.xlsx"
         self.plan_lotes = pd.read_excel(file_path, sheet_name="secuencia_lotes")
         self.lista_ordenes = pd.read_excel(file_path, sheet_name="ordenes")
         self.self_sql = SqlUtilities()
-        
-        #Datos SQL
+
+        # Datos SQL
         self.self_sql = SqlUtilities()
-        self.calendario = SqlUtilities.get_database_calendar("SELECT * FROM TCAL_CALENDARIO_COLOMBIA_DIRECT")
-        self.auxiliar_mecanizado = SqlUtilities.get_database_sf("SELECT * FROM SF_TiemposMecanizado")
-        
-        #Cargar auxiliares
+        self.calendario = SqlUtilities.get_database_calendar(
+            "SELECT * FROM TCAL_CALENDARIO_COLOMBIA_DIRECT"
+        )
+        self.auxiliar_mecanizado = SqlUtilities.get_database_sf(
+            "SELECT * FROM SF_TiemposMecanizado"
+        )
+
+        # Cargar auxiliares
         self.lista_cristal = pd.read_excel("data_loader/SF_Tabla_Area_Cristal.xlsx")
         self.lista_proyectos = pd.read_excel("data_loader/Cliente_Proyectos.xlsx")
-        self.desfases_lite = pd.read_excel("data_loader/SF_Tiempos_Desfase.xlsx", sheet_name="Lite")
-        self.desfases_lote = pd.read_excel("data_loader/SF_Tiempos_Desfase.xlsx", sheet_name="Lote")
-        
+        self.desfases_lite = pd.read_excel(
+            "data_loader/SF_Tiempos_Desfase.xlsx", sheet_name="Lite"
+        )
+        self.desfases_lote = pd.read_excel(
+            "data_loader/SF_Tiempos_Desfase.xlsx", sheet_name="Lote"
+        )
 
     def asignar_tipo_familia(self, row):
         if row["Mercado"] == "Benteler":
@@ -57,31 +63,60 @@ class Programacion_lotes:
 
         merged = pd.merge(self.lista_ordenes, self.calendario, on="Orden", how="left")
         merged.dropna(subset="Planta", inplace=True)
-
-        merged["OrdenZFER"] = merged["Orden"].astype(str) + merged["ZFER"].astype(int).astype(str)
-        self.auxiliar_mecanizado["OrdenZFER"] = self.auxiliar_mecanizado["Orden"].astype(str) + self.auxiliar_mecanizado["ZFER"].astype(str)
+        merged["OrdenZFER"] = merged["Orden"].astype(str) + merged["ZFER"].astype(
+            int
+        ).astype(str)
+        self.auxiliar_mecanizado["OrdenZFER"] = self.auxiliar_mecanizado[
+            "Orden"
+        ].astype(str) + self.auxiliar_mecanizado["ZFER"].astype(str)
         self.auxiliar_mecanizado["ZFER"] = self.auxiliar_mecanizado["ZFER"].astype(str)
-        self.lista_orden_iterada = pd.merge(merged, self.auxiliar_mecanizado, on=("OrdenZFER", "ZFER"), how="inner")
-        self.lista_orden_iterada.rename(columns = {"Orden_x":"Orden"}, inplace = True)
+        self.lista_orden_iterada = pd.merge(
+            merged, self.auxiliar_mecanizado, on=("OrdenZFER", "ZFER"), how="inner"
+        )
+        self.lista_orden_iterada.rename(columns={"Orden_x": "Orden"}, inplace=True)
         self.lista_orden_iterada = self.lista_orden_iterada[
             ["Orden", "ZFER", "Parte", "Familia", "ColorTOC", "CantHerramental",
              "ClaveModelo", "Operacion2", "Operacion1", "Material", "Area_y", "Mercado", 
              "PlanCurve", "TempladoQuimico", "Cliente", "ClienteDespacho"]
         ]
-        
+
         self.lista_orden_iterada["Cliente_Despacho"] = self.lista_orden_iterada.apply(
-            lambda row: row["ClienteDespacho"] if pd.notna(row["ClienteDespacho"]) and row["ClienteDespacho"] != "" else row["Cliente"], axis=1
+            lambda row: (
+                row["ClienteDespacho"]
+                if pd.notna(row["ClienteDespacho"]) and row["ClienteDespacho"] != ""
+                else row["Cliente"]
+            ),
+            axis=1,
         )
-        
-        self.lista_orden_iterada = self.lista_orden_iterada.merge(self.lista_proyectos[["Cliente_Despacho", "proyecto"]], on="Cliente_Despacho", how="left")
-        self.lista_orden_iterada["Tipo_Familia"] = self.lista_orden_iterada.apply(self.asignar_tipo_familia, axis=1)
-        
-        self.lista_orden_iterada.drop(columns=[
-            "Familia", "Mercado", "PlanCurve", "TempladoQuimico", "Cliente", 
-            "ClienteDespacho", "proyecto", "Parte", "Cliente_Despacho"
-        ], inplace=True)
-        
-        self.lista_orden_iterada["Tamano"] = self.lista_orden_iterada["Area_y"].apply(lambda x: "GRANDE" if x > 0.9 else "PEQUENA")
+
+        self.lista_orden_iterada = self.lista_orden_iterada.merge(
+            self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
+            on="Cliente_Despacho",
+            how="left",
+        )
+        self.lista_orden_iterada["Tipo_Familia"] = self.lista_orden_iterada.apply(
+            self.asignar_tipo_familia, axis=1
+        )
+
+        self.lista_orden_iterada.drop(
+            columns=[
+                "Familia",
+                "Mercado",
+                "PlanCurve",
+                "TempladoQuimico",
+                "Cliente",
+                "ClienteDespacho",
+                "proyecto",
+                "Parte",
+                "Cliente_Despacho",
+            ],
+            inplace=True,
+        )
+
+        self.lista_orden_iterada["Tamano"] = self.lista_orden_iterada["Area_y"].apply(
+            lambda x: "GRANDE" if x > 0.9 else "PEQUENA"
+        )
+
         self.lista_orden_iterada.rename(columns={"Area_y": "AREA"}, inplace=True)
         self.lista_orden_iterada["id_unico"] = self.lista_orden_iterada.apply(
             lambda row: f"{row['Orden']}{int(row['ZFER'])}{row['ClaveModelo']}", axis=1
@@ -93,10 +128,10 @@ class Programacion_lotes:
     def grupo_por_familia(self, incremento=0):
         grupos = []
         grupo_num = 1
-    
+
         for familia, group_df in self.lista_orden_iterada.groupby("Tipo_Familia"):
             max_cant = self.cant_max.get(familia, len(group_df)) + incremento
-    
+
             for i in range(0, len(group_df), max_cant):
                 subgrupo = group_df.iloc[i : i + max_cant].copy()
                 subgrupo["Grupo"] = grupo_num
@@ -104,7 +139,6 @@ class Programacion_lotes:
                 grupo_num += 1
 
         return pd.concat(grupos).reset_index(drop=True)
-
 
     def tratamiento_datos_optimizados(self):
 
@@ -114,8 +148,12 @@ class Programacion_lotes:
             left_on="Orden",
             right_on="Orden",
             how="left",
-        )#Merge lista_ordenes con calendario
-        ordenes_nan = lista_ordenes_merged[lista_ordenes_merged["Planta"].isna()] #Buscar ordenes con planta NaN
+
+        )  # Merge lista_ordenes con calendario
+        ordenes_nan = lista_ordenes_merged[
+            lista_ordenes_merged["Planta"].isna()
+        ]  # Buscar ordenes con planta NaN
+
         try:
             if not ordenes_nan.empty:
                 raise ValueError(
@@ -127,8 +165,10 @@ class Programacion_lotes:
                 print("guardando ordenes con error en odenes_null.xlsx")
                 ordenes_nan.to_excel("ordenes_null.xlsx", index=False)
                 print("Eliminando ordenes con error")
-                lista_ordenes_merged.dropna(subset="Planta", inplace=True) #Visualizar NaN's en excel y eliminar del df principal para evitar errores en código
 
+                lista_ordenes_merged.dropna(
+                    subset="Planta", inplace=True
+                )  # Visualizar NaN's en excel y eliminar del df principal para evitar errores en código
         lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
         lista_ordenes_merged["OrdenZFER"] = lista_ordenes_merged["Orden"].astype(
             str
@@ -181,7 +221,8 @@ class Programacion_lotes:
                 else row["Cliente"]
             ),
             axis=1,
-        ) #Encontrar cliente final para funcion de familias
+        )  # Encontrar cliente final para funcion de familias
+
         self.zfer_exploid = self.zfer_exploid.merge(
             self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
             on="Cliente_Despacho",
@@ -189,7 +230,8 @@ class Programacion_lotes:
         )
         self.zfer_exploid["Tipo_Familia"] = self.zfer_exploid.apply(
             self.asignar_tipo_familia, axis=1
-        )#Asignar familias con funcion
+        )  # Asignar familias con funcion
+
         self.zfer_exploid.drop(
             columns=[
                 "Familia",
@@ -216,14 +258,16 @@ class Programacion_lotes:
             lambda x: "GRANDE" if x > 0.9 else "PEQUENA"
         )
         self.zfer_exploid.drop_duplicates(subset="id_unico", keep="first", inplace=True)
-        
-        self.zfer_exploid.rename(columns={
+        self.zfer_exploid.rename(
+            columns={
                 "Parte": "PartShort",
                 "Largo_y": "LARGO",
                 "Ancho": "ANCHO",
-                "Area_y": "AREA"
-            }, inplace=True)
-        
+                "Area_y": "AREA",
+            },
+            inplace=True,
+        )
+
         zfer_exploid_mecanizados = self.zfer_exploid[
             self.zfer_exploid["Operacion1"] == "MECANIZADO"
         ]
@@ -233,44 +277,64 @@ class Programacion_lotes:
 
         zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
 
-        return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas        
+        return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas
 
     def agrupacion_material(self, lista_optimizada):
-        #Paso 1: Agrupación inicial y agregación de datos
-        agrupacion = lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"]).agg(
-            id_unico=("id_unico", list),
-            Cantidad_Ordenes=("Orden", lambda x: len(set(x))),
-            Cantidad_Lites=("id_unico", "size"),
-            Cantidad_Mecanizados=("Operacion1", lambda x: (x == "MECANIZADO").sum()),
-            Cantidad_Grandes=("Tamano", lambda x: (x == "GRANDE").sum()),
-            Cantidad_Pequenas=("Tamano", lambda x: (x == "PEQUENA").sum()),
-            AREA=("AREA", "sum")
-        ).reset_index()
+        # Paso 1: Agrupación inicial y agregación de datos
+        agrupacion = (
+            lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"])
+            .agg(
+                id_unico=("id_unico", list),
+                Cantidad_Ordenes=("Orden", lambda x: len(set(x))),
+                Cantidad_Lites=("id_unico", "size"),
+                Cantidad_Mecanizados=(
+                    "Operacion1",
+                    lambda x: (x == "MECANIZADO").sum(),
+                ),
+                Cantidad_Grandes=("Tamano", lambda x: (x == "GRANDE").sum()),
+                Cantidad_Pequenas=("Tamano", lambda x: (x == "PEQUENA").sum()),
+                AREA=("AREA", "sum"),
+            )
+            .reset_index()
+        )
 
-        #Paso 2: Cálculo de proporciones y fusión con datos adicionales
-        agrupacion["Relacion_Grandes"] = agrupacion["Cantidad_Grandes"] / agrupacion["Cantidad_Lites"]
-        agrupacion["Relacion_Pequenas"] = agrupacion["Cantidad_Pequenas"] / agrupacion["Cantidad_Lites"]
+        # Paso 2: Cálculo de proporciones y fusión con datos adicionales
+        agrupacion["Relacion_Grandes"] = (
+            agrupacion["Cantidad_Grandes"] / agrupacion["Cantidad_Lites"]
+        )
+        agrupacion["Relacion_Pequenas"] = (
+            agrupacion["Cantidad_Pequenas"] / agrupacion["Cantidad_Lites"]
+        )
 
-        #Paso 3: Fusión con datos de cristales y cálculo de la cantidad de cristales
-        agrupacion = agrupacion.merge(self.lista_cristal, left_on="Material", right_on="material2", how="left")
-        agrupacion["Cantidad_cristales"] = agrupacion["AREA"] / (agrupacion["MEDIDA"] * 0.85)
+        # Paso 3: Fusión con datos de cristales y cálculo de la cantidad de cristales
+        agrupacion = agrupacion.merge(
+            self.lista_cristal, left_on="Material", right_on="material2", how="left"
+        )
+        agrupacion["Cantidad_cristales"] = agrupacion["AREA"] / (
+            agrupacion["MEDIDA"] * 0.85
+        )
 
-        #Paso 4: Limpieza y renombrado de columnas
+        # Paso 4: Limpieza y renombrado de columnas
         agrupacion.drop(columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True)
         agrupacion.drop_duplicates(subset="id_unico", keep="first", inplace=True)
 
-        #Paso 5: Asignación de valores a "Pintura/Paquete"
+        # Paso 5: Asignación de valores a "Pintura/Paquete"
         agrupacion.rename(columns={"Operacion2": "Pintura/Paquete"}, inplace=True)
         agrupacion["Pintura/Paquete"] = agrupacion["Pintura/Paquete"].apply(
-            lambda x: "PINTURA" if x == "VITRIFICADO" else ("PAQUETE" if pd.isna(x) or x == "" else x)
+            lambda x: (
+                "PINTURA"
+                if x == "VITRIFICADO"
+                else ("PAQUETE" if pd.isna(x) or x == "" else x)
+            )
         )
 
-        #Paso 6: Fusión con desfases y eliminación de duplicados
-        agrupacion = agrupacion.merge(self.desfases_lite[["Tipo_Familia", "corte"]], on="Tipo_Familia", how="left")
+        # Paso 6: Fusión con desfases y eliminación de duplicados
+        agrupacion = agrupacion.merge(
+            self.desfases_lite[["Tipo_Familia", "corte"]], on="Tipo_Familia", how="left"
+        )
         agrupacion.drop_duplicates(subset="id_unico", inplace=True)
 
         return agrupacion
-
 
     def evaluar_optimizaciones(self, df, df_agrupado):
         alertas = []
@@ -290,10 +354,13 @@ class Programacion_lotes:
         for tipo_familia, max_value in self.cant_max.items():
             df_familia = df[df["Tipo_Familia"].str.contains(tipo_familia, na=False)]
             cantidad_ordenes_familia = df_familia["Orden"].nunique()
-            
+
             if not df_familia.empty:
                 if cantidad_ordenes_familia != max_value:
-                    comparacion = "menos" if cantidad_ordenes_familia < max_value else "más"
+                    comparacion = (
+                        "menos" if cantidad_ordenes_familia < max_value else "más"
+                    )
+
                     alertas.append(
                         f"Alerta: {tipo_familia} tiene {comparacion} órdenes ({cantidad_ordenes_familia}) que el valor ideal ({max_value})."
                     )
@@ -306,7 +373,8 @@ class Programacion_lotes:
 
         # Evaluar cantidad de cristales para corte
         for _, row in df_agrupado[
-            (df_agrupado["Cantidad_cristales"] < 2) & ((df_agrupado["Cantidad_cristales"] % 1) < 0.5)
+            (df_agrupado["Cantidad_cristales"] < 2)
+            & ((df_agrupado["Cantidad_cristales"] % 1) < 0.5)
         ].iterrows():
             porcentaje = row["Cantidad_cristales"] % 1 * 100
             alertas.append(
@@ -328,7 +396,7 @@ class Programacion_lotes:
         )
 
     def generar_secuencia_corte(self, lista_agrupada_sorted):
-        #Agrupar por Tipo_Familia y calcular el tiempo total de corte para Pintura
+        # Agrupar por Tipo_Familia y calcular el tiempo total de corte para Pintura
         familias = (
             lista_agrupada_sorted[lista_agrupada_sorted["Pintura/Paquete"] == "PINTURA"]
             .groupby("Tipo_Familia")["Tiempo_corte(min)"]
@@ -337,40 +405,45 @@ class Programacion_lotes:
             .sort_values(by="Tiempo_Pintura", ascending=False)
         )
 
-        #Crear la secuencia de corte
+        # Crear la secuencia de corte
         secuencia_corte = []
 
         for _, row in familias.iterrows():
             tipo_familia = row["Tipo_Familia"]
 
-            #Filtrar por Tipo_Familia
+            # Filtrar por Tipo_Familia
             grupo = lista_agrupada_sorted[
                 lista_agrupada_sorted["Tipo_Familia"] == tipo_familia
             ]
 
-            #Calcular tiempos
+            # Calcular tiempos
             tiempo_pintura = row["Tiempo_Pintura"]
-            tiempo_paquete = grupo[grupo["Pintura/Paquete"] == "PAQUETE"]["Tiempo_corte(min)"].sum()
+            tiempo_paquete = grupo[grupo["Pintura/Paquete"] == "PAQUETE"][
+                "Tiempo_corte(min)"
+            ].sum()
             desfase = self.desfases_lite.get(tipo_familia, 0)
 
-            #Añadir filas a la secuencia de corte
-            secuencia_corte.append({
-                "Tipo_Familia": tipo_familia,
-                "Pintura/Paquete": "PINTURA",
-                "Tiempo_Acumulado": tiempo_pintura,
-            })
+            # Añadir filas a la secuencia de corte
+            secuencia_corte.append(
+                {
+                    "Tipo_Familia": tipo_familia,
+                    "Pintura/Paquete": "PINTURA",
+                    "Tiempo_Acumulado": tiempo_pintura,
+                }
+            )
 
-            secuencia_corte.append({
-                "Tipo_Familia": tipo_familia,
-                "Pintura/Paquete": "PAQUETE",
-                "Tiempo_Acumulado": tiempo_pintura + desfase + tiempo_paquete,
-            })
+            secuencia_corte.append(
+                {
+                    "Tipo_Familia": tipo_familia,
+                    "Pintura/Paquete": "PAQUETE",
+                    "Tiempo_Acumulado": tiempo_pintura + desfase + tiempo_paquete,
+                }
+            )
 
         return pd.DataFrame(secuencia_corte).reset_index(drop=True)
 
-
     def agrupacion_material_iterada(self, lista_optimizada):
-        #Agrupar por Material, Tipo_Familia, Operacion2, y Grupo para obtener las estadísticas requeridas
+        # Agrupar por Material, Tipo_Familia, Operacion2, y Grupo para obtener las estadísticas requeridas
         self.lista_agrupada = (
             lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2", "Grupo"])
             .agg(
@@ -385,7 +458,7 @@ class Programacion_lotes:
             .reset_index()
         )
 
-        #Calcular relaciones de Grandes y Pequeñas
+        # Calcular relaciones de Grandes y Pequeñas
         self.lista_agrupada["Relacion_Grandes"] = (
             self.lista_agrupada["Cantidad_Grandes"] / self.lista_agrupada["Cantidad_Lites"]
         )
@@ -393,25 +466,31 @@ class Programacion_lotes:
             self.lista_agrupada["Cantidad_Pequenas"] / self.lista_agrupada["Cantidad_Lites"]
         )
 
-        #Merge con self.lista_cristal
+        # Merge con self.lista_cristal
         self.lista_agrupada = self.lista_agrupada.merge(
             self.lista_cristal, left_on="Material", right_on="material2", how="left"
         ).drop(columns=["material2", "COD MATERIAL", "MATERIAL"])
 
-        #Calcular Cantidad_cristales
-        self.lista_agrupada["Cantidad_cristales"] = (
-            self.lista_agrupada["AREA"] / (self.lista_agrupada["MEDIDA"] * 0.85)
+        # Calcular Cantidad_cristales
+        self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
+            self.lista_agrupada["MEDIDA"] * 0.85
         )
 
-        #Renombrar y transformar la columna Operacion2 a Pintura/Paquete
-        self.lista_agrupada.rename(columns={"Operacion2": "Pintura/Paquete"}, inplace=True)
+        # Renombrar y transformar la columna Operacion2 a Pintura/Paquete
+        self.lista_agrupada.rename(
+            columns={"Operacion2": "Pintura/Paquete"}, inplace=True
+        )
         self.lista_agrupada["Pintura/Paquete"] = self.lista_agrupada[
             "Pintura/Paquete"
         ].apply(
-            lambda x: "PINTURA" if x == "VITRIFICADO" else "PAQUETE" if pd.isna(x) or x == "" else x
+            lambda x: (
+                "PINTURA"
+                if x == "VITRIFICADO"
+                else "PAQUETE" if pd.isna(x) or x == "" else x
+            )
         )
 
-        #Merge con desfases_lite para agregar el corte correspondiente
+        # Merge con desfases_lite para agregar el corte correspondiente
         self.lista_agrupada = pd.merge(
             self.lista_agrupada,
             self.desfases_lite[["Tipo_Familia", "corte"]],
@@ -421,8 +500,9 @@ class Programacion_lotes:
 
         return self.lista_agrupada
 
-    
-    def evaluar_iteracion(self, agrupacion_lotes_familia, agrupacion_lotes_familia_materiales):
+    def evaluar_iteracion(
+        self, agrupacion_lotes_familia, agrupacion_lotes_familia_materiales
+    ):
         # Inicializar un diccionario para almacenar las alertas por grupo
         alertas_lotes_familia = {}
 
@@ -432,8 +512,12 @@ class Programacion_lotes:
         # Iterar sobre cada grupo
         for grupo in grupos:
             # Filtrar los DataFrames por el grupo actual
-            df_familia = agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo]
-            df_materiales = agrupacion_lotes_familia_materiales[agrupacion_lotes_familia_materiales["Grupo"] == grupo]
+            df_familia = agrupacion_lotes_familia[
+                agrupacion_lotes_familia["Grupo"] == grupo
+            ]
+            df_materiales = agrupacion_lotes_familia_materiales[
+                agrupacion_lotes_familia_materiales["Grupo"] == grupo
+            ]
 
             # Evaluar optimizaciones y generar alertas
             alertas_iterada = self.evaluar_optimizaciones(df_familia, df_materiales)
@@ -441,7 +525,7 @@ class Programacion_lotes:
             # Si hay alertas, almacenarlas en el diccionario
             if alertas_iterada:
                 alertas_lotes_familia[grupo] = pd.DataFrame({"Alerta": alertas_iterada})
-                    
+
         return alertas_lotes_familia
 
 
@@ -450,33 +534,41 @@ class Programacion_lotes:
         mejor_agrupacion_lotes_familia = None
         mejor_agrupacion_lotes_familia_materiales = None
         mejor_incremento = 0
-        
-        #Iterar sobre los incrementos para ajustar el tamaño de los grupos por familia
+        # Iterar sobre los incrementos para ajustar el tamaño de los grupos por familia
         for incremento in range(30):  # Ajustar incrementos de cantidad por familia
-            
-            #Agrupar por familia con el tamaño ajustado del grupo
+
+            # Agrupar por familia con el tamaño ajustado del grupo
             agrupacion_lotes_familia = self.grupo_por_familia(incremento)
-            
-            #Agrupar materiales según los grupos
-            agrupacion_lotes_familia_materiales = self.agrupacion_material_iterada(agrupacion_lotes_familia)
-            
-            #Evaluar optimizaciones y generar alertas
-            alertas_lotes_familia = self.evaluar_iteracion(agrupacion_lotes_familia, agrupacion_lotes_familia_materiales)
-            
-            #Comparar y almacenar el mejor resultado
+
+            # Agrupar materiales según los grupos
+            agrupacion_lotes_familia_materiales = self.agrupacion_material_iterada(
+                agrupacion_lotes_familia
+            )
+
+            # Evaluar optimizaciones y generar alertas
+            alertas_lotes_familia = self.evaluar_iteracion(
+                agrupacion_lotes_familia, agrupacion_lotes_familia_materiales
+            )
+
+            # Comparar y almacenar el mejor resultado
             if mejor_alertas is None or len(alertas_lotes_familia) < len(mejor_alertas):
                 mejor_alertas = alertas_lotes_familia
                 mejor_agrupacion_lotes_familia = agrupacion_lotes_familia
-                mejor_agrupacion_lotes_familia_materiales = agrupacion_lotes_familia_materiales
+                mejor_agrupacion_lotes_familia_materiales = (
+                    agrupacion_lotes_familia_materiales
+                )
                 mejor_incremento = incremento
-            
-            #Si no hay alertas, se ha encontrado la agrupación óptima
+
+            # Si no hay alertas, se ha encontrado la agrupación óptima
             if not alertas_lotes_familia:
                 break
 
-        print(f"Mejor agrupación fue encontrada con menor número de alertas con incremento de {mejor_incremento} órdenes")
-               
-        return mejor_agrupacion_lotes_familia, mejor_agrupacion_lotes_familia_materiales, mejor_alertas
+        print(
+            f"Mejor agrupación fue encontrada con menor número de alertas con incremento de {mejor_incremento} órdenes"
+        )
 
-
-
+        return (
+            mejor_agrupacion_lotes_familia,
+            mejor_agrupacion_lotes_familia_materiales,
+            mejor_alertas,
+        )
