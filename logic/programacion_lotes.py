@@ -7,7 +7,6 @@ from datetime import datetime, timedelta
 class Programacion_lotes:
 
     def __init__(self):
-
         # Cargar datos input
         file_path = "data_loader/ordenes_optimizadas.xlsx"
         self.plan_lotes = pd.read_excel(file_path, sheet_name="secuencia_lotes")
@@ -64,7 +63,6 @@ class Programacion_lotes:
 
         merged = pd.merge(self.lista_ordenes, self.calendario, on="Orden", how="left")
         merged.dropna(subset="Planta", inplace=True)
-
         merged["OrdenZFER"] = merged["Orden"].astype(str) + merged["ZFER"].astype(
             int
         ).astype(str)
@@ -77,24 +75,9 @@ class Programacion_lotes:
         )
         self.lista_orden_iterada.rename(columns={"Orden_x": "Orden"}, inplace=True)
         self.lista_orden_iterada = self.lista_orden_iterada[
-            [
-                "Orden",
-                "ZFER",
-                "Parte",
-                "Familia",
-                "ColorTOC",
-                "CantHerramental",
-                "ClaveModelo",
-                "Operacion2",
-                "Operacion1",
-                "Material",
-                "Area_y",
-                "Mercado",
-                "PlanCurve",
-                "TempladoQuimico",
-                "Cliente",
-                "ClienteDespacho",
-            ]
+            ["Orden", "ZFER", "Parte", "Familia", "ColorTOC", "CantHerramental",
+             "ClaveModelo", "Operacion2", "Operacion1", "Material", "Area_y", "Mercado", 
+             "PlanCurve", "TempladoQuimico", "Cliente", "ClienteDespacho"]
         ]
 
         self.lista_orden_iterada["Cliente_Despacho"] = self.lista_orden_iterada.apply(
@@ -133,6 +116,7 @@ class Programacion_lotes:
         self.lista_orden_iterada["Tamano"] = self.lista_orden_iterada["Area_y"].apply(
             lambda x: "GRANDE" if x > 0.9 else "PEQUENA"
         )
+
         self.lista_orden_iterada.rename(columns={"Area_y": "AREA"}, inplace=True)
         self.lista_orden_iterada["id_unico"] = self.lista_orden_iterada.apply(
             lambda row: f"{row['Orden']}{int(row['ZFER'])}{row['ClaveModelo']}", axis=1
@@ -164,10 +148,12 @@ class Programacion_lotes:
             left_on="Orden",
             right_on="Orden",
             how="left",
+
         )  # Merge lista_ordenes con calendario
         ordenes_nan = lista_ordenes_merged[
             lista_ordenes_merged["Planta"].isna()
         ]  # Buscar ordenes con planta NaN
+
         try:
             if not ordenes_nan.empty:
                 raise ValueError(
@@ -179,10 +165,10 @@ class Programacion_lotes:
                 print("guardando ordenes con error en odenes_null.xlsx")
                 ordenes_nan.to_excel("ordenes_null.xlsx", index=False)
                 print("Eliminando ordenes con error")
+
                 lista_ordenes_merged.dropna(
                     subset="Planta", inplace=True
                 )  # Visualizar NaN's en excel y eliminar del df principal para evitar errores en código
-
         lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
         lista_ordenes_merged["OrdenZFER"] = lista_ordenes_merged["Orden"].astype(
             str
@@ -236,6 +222,7 @@ class Programacion_lotes:
             ),
             axis=1,
         )  # Encontrar cliente final para funcion de familias
+
         self.zfer_exploid = self.zfer_exploid.merge(
             self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
             on="Cliente_Despacho",
@@ -244,6 +231,7 @@ class Programacion_lotes:
         self.zfer_exploid["Tipo_Familia"] = self.zfer_exploid.apply(
             self.asignar_tipo_familia, axis=1
         )  # Asignar familias con funcion
+
         self.zfer_exploid.drop(
             columns=[
                 "Familia",
@@ -270,7 +258,6 @@ class Programacion_lotes:
             lambda x: "GRANDE" if x > 0.9 else "PEQUENA"
         )
         self.zfer_exploid.drop_duplicates(subset="id_unico", keep="first", inplace=True)
-
         self.zfer_exploid.rename(
             columns={
                 "Parte": "PartShort",
@@ -363,7 +350,7 @@ class Programacion_lotes:
             "P.nAProyTQ": 17,
             "P.Esp": 16,
         }
-        # Evaluar piezas por familia
+    # Evaluar piezas por familia
         for tipo_familia, max_value in self.cant_max.items():
             df_familia = df[df["Tipo_Familia"].str.contains(tipo_familia, na=False)]
             cantidad_ordenes_familia = df_familia["Orden"].nunique()
@@ -373,6 +360,7 @@ class Programacion_lotes:
                     comparacion = (
                         "menos" if cantidad_ordenes_familia < max_value else "más"
                     )
+
                     alertas.append(
                         f"Alerta: {tipo_familia} tiene {comparacion} órdenes ({cantidad_ordenes_familia}) que el valor ideal ({max_value})."
                     )
@@ -457,17 +445,12 @@ class Programacion_lotes:
     def agrupacion_material_iterada(self, lista_optimizada):
         # Agrupar por Material, Tipo_Familia, Operacion2, y Grupo para obtener las estadísticas requeridas
         self.lista_agrupada = (
-            lista_optimizada.groupby(
-                ["Material", "Tipo_Familia", "Operacion2", "Grupo"]
-            )
+            lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2", "Grupo"])
             .agg(
                 id_unico=("id_unico", list),
                 Cantidad_Ordenes=("Orden", lambda x: len(set(x))),
                 Cantidad_Lites=("id_unico", "size"),
-                Cantidad_Mecanizados=(
-                    "Operacion1",
-                    lambda x: (x == "MECANIZADO").sum(),
-                ),
+                Cantidad_Mecanizados=("Operacion1", lambda x: (x == "MECANIZADO").sum()),
                 Cantidad_Grandes=("Tamano", lambda x: (x == "GRANDE").sum()),
                 Cantidad_Pequenas=("Tamano", lambda x: (x == "PEQUENA").sum()),
                 AREA=("AREA", "sum"),
@@ -477,12 +460,10 @@ class Programacion_lotes:
 
         # Calcular relaciones de Grandes y Pequeñas
         self.lista_agrupada["Relacion_Grandes"] = (
-            self.lista_agrupada["Cantidad_Grandes"]
-            / self.lista_agrupada["Cantidad_Lites"]
+            self.lista_agrupada["Cantidad_Grandes"] / self.lista_agrupada["Cantidad_Lites"]
         )
         self.lista_agrupada["Relacion_Pequenas"] = (
-            self.lista_agrupada["Cantidad_Pequenas"]
-            / self.lista_agrupada["Cantidad_Lites"]
+            self.lista_agrupada["Cantidad_Pequenas"] / self.lista_agrupada["Cantidad_Lites"]
         )
 
         # Merge con self.lista_cristal
@@ -547,12 +528,12 @@ class Programacion_lotes:
 
         return alertas_lotes_familia
 
+
     def optimizar_agrupaciones(self):
         mejor_alertas = None
         mejor_agrupacion_lotes_familia = None
         mejor_agrupacion_lotes_familia_materiales = None
         mejor_incremento = 0
-
         # Iterar sobre los incrementos para ajustar el tamaño de los grupos por familia
         for incremento in range(30):  # Ajustar incrementos de cantidad por familia
 
