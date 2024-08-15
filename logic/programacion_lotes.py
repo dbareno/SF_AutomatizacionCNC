@@ -102,9 +102,8 @@ class Programacion_lotes:
                 subgrupo["Grupo"] = grupo_num
                 grupos.append(subgrupo)
                 grupo_num += 1
-    
-        df_grupos = pd.concat(grupos).reset_index(drop=True)
-        return df_grupos
+
+        return pd.concat(grupos).reset_index(drop=True)
 
 
     def tratamiento_datos_optimizados(self):
@@ -115,22 +114,20 @@ class Programacion_lotes:
             left_on="Orden",
             right_on="Orden",
             how="left",
-        )
+        )#Merge lista_ordenes con calendario
+        ordenes_nan = lista_ordenes_merged[lista_ordenes_merged["Planta"].isna()] #Buscar ordenes con planta NaN
         try:
-            if lista_ordenes_merged["Planta"].isnull().values.any():
+            if not ordenes_nan.empty:
                 raise ValueError(
                     "La lista de ordenes trae valores NaN porque no los encuentra en calendario"
                 )
         except ValueError as e:
             print(e)
             if e:
-                ordenes_nan = lista_ordenes_merged[
-                    lista_ordenes_merged["Planta"].isnull()
-                ]
                 print("guardando ordenes con error en odenes_null.xlsx")
                 ordenes_nan.to_excel("ordenes_null.xlsx", index=False)
                 print("Eliminando ordenes con error")
-                lista_ordenes_merged.dropna(subset="Planta", inplace=True)
+                lista_ordenes_merged.dropna(subset="Planta", inplace=True) #Visualizar NaN's en excel y eliminar del df principal para evitar errores en código
 
         lista_ordenes_merged["ZFER"] = lista_ordenes_merged["ZFER"].astype(int)
         lista_ordenes_merged["OrdenZFER"] = lista_ordenes_merged["Orden"].astype(
@@ -184,7 +181,7 @@ class Programacion_lotes:
                 else row["Cliente"]
             ),
             axis=1,
-        )
+        ) #Encontrar cliente final para funcion de familias
         self.zfer_exploid = self.zfer_exploid.merge(
             self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
             on="Cliente_Despacho",
@@ -192,7 +189,7 @@ class Programacion_lotes:
         )
         self.zfer_exploid["Tipo_Familia"] = self.zfer_exploid.apply(
             self.asignar_tipo_familia, axis=1
-        )
+        )#Asignar familias con funcion
         self.zfer_exploid.drop(
             columns=[
                 "Familia",
@@ -214,24 +211,26 @@ class Programacion_lotes:
             + str(row["ClaveModelo"]),
             axis=1,
         )
-        self.zfer_exploid["C_Perforaciones"] = 0
         self.zfer_exploid["Tiempo"] = pd.NA
         self.zfer_exploid["Tamano"] = self.zfer_exploid["Area_y"].apply(
             lambda x: "GRANDE" if x > 0.9 else "PEQUENA"
         )
         self.zfer_exploid.drop_duplicates(subset="id_unico", keep="first", inplace=True)
-        self.zfer_exploid.rename(columns={"Parte": "PartShort"}, inplace=True)
-        self.zfer_exploid.rename(columns={"Largo_y": "LARGO"}, inplace=True)
-        self.zfer_exploid.rename(columns={"Ancho": "ANCHO"}, inplace=True)
-        self.zfer_exploid.rename(columns={"Area_y": "AREA"}, inplace=True)
-        self.zfer_exploid = self.zfer_exploid.reset_index(drop=True)
+        
+        self.zfer_exploid.rename(columns={
+                "Parte": "PartShort",
+                "Largo_y": "LARGO",
+                "Ancho": "ANCHO",
+                "Area_y": "AREA"
+            }, inplace=True)
+        
         zfer_exploid_mecanizados = self.zfer_exploid[
             self.zfer_exploid["Operacion1"] == "MECANIZADO"
         ]
-        zfer_exploid_mecanizados = zfer_exploid_mecanizados.reset_index(drop=True)
         zfer_exploid_pinturas = self.zfer_exploid[
             self.zfer_exploid["Operacion2"] == "VITRIFICADO"
         ]
+
         zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
 
         return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas        
