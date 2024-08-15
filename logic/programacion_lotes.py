@@ -370,33 +370,14 @@ class Programacion_lotes:
 
 
     def agrupacion_material_iterada(self, lista_optimizada):
-        self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
-
-        familia_por_material = (
-            lista_optimizada.groupby(
-                ["Material", "Tipo_Familia", "Operacion2", "Grupo"]
-            )
-            .size()
-            .reset_index(name="count")
-        )
-
-        self.lista_agrupada = pd.DataFrame(
-            familia_por_material,
-            columns=["Material", "Tipo_Familia", "Operacion2", "Grupo"],
-        )
-
+        #Agrupar por Material, Tipo_Familia, Operacion2, y Grupo para obtener las estadísticas requeridas
         self.lista_agrupada = (
-            lista_optimizada.groupby(
-                ["Material", "Tipo_Familia", "Operacion2", "Grupo"]
-            )
+            lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2", "Grupo"])
             .agg(
                 id_unico=("id_unico", list),
                 Cantidad_Ordenes=("Orden", lambda x: len(set(x))),
                 Cantidad_Lites=("id_unico", "size"),
-                Cantidad_Mecanizados=(
-                    "Operacion1",
-                    lambda x: (x == "MECANIZADO").sum(),
-                ),
+                Cantidad_Mecanizados=("Operacion1", lambda x: (x == "MECANIZADO").sum()),
                 Cantidad_Grandes=("Tamano", lambda x: (x == "GRANDE").sum()),
                 Cantidad_Pequenas=("Tamano", lambda x: (x == "PEQUENA").sum()),
                 AREA=("AREA", "sum"),
@@ -404,86 +385,84 @@ class Programacion_lotes:
             .reset_index()
         )
 
+        #Calcular relaciones de Grandes y Pequeñas
         self.lista_agrupada["Relacion_Grandes"] = (
-            self.lista_agrupada["Cantidad_Grandes"]
-            / self.lista_agrupada["Cantidad_Lites"]
+            self.lista_agrupada["Cantidad_Grandes"] / self.lista_agrupada["Cantidad_Lites"]
         )
         self.lista_agrupada["Relacion_Pequenas"] = (
-            self.lista_agrupada["Cantidad_Pequenas"]
-            / self.lista_agrupada["Cantidad_Lites"]
+            self.lista_agrupada["Cantidad_Pequenas"] / self.lista_agrupada["Cantidad_Lites"]
         )
 
+        #Merge con self.lista_cristal
         self.lista_agrupada = self.lista_agrupada.merge(
             self.lista_cristal, left_on="Material", right_on="material2", how="left"
-        )
-        self.lista_agrupada.drop(
-            columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True
+        ).drop(columns=["material2", "COD MATERIAL", "MATERIAL"])
+
+        #Calcular Cantidad_cristales
+        self.lista_agrupada["Cantidad_cristales"] = (
+            self.lista_agrupada["AREA"] / (self.lista_agrupada["MEDIDA"] * 0.85)
         )
 
-        self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
-            self.lista_agrupada["MEDIDA"] * 0.85
-        )
-
-        self.lista_agrupada.drop_duplicates(
-            subset="id_unico", keep="first", inplace=True
-        )
-
-        self.lista_agrupada.rename(
-            columns={"Operacion2": "Pintura/Paquete"}, inplace=True
-        )
-
+        #Renombrar y transformar la columna Operacion2 a Pintura/Paquete
+        self.lista_agrupada.rename(columns={"Operacion2": "Pintura/Paquete"}, inplace=True)
         self.lista_agrupada["Pintura/Paquete"] = self.lista_agrupada[
             "Pintura/Paquete"
         ].apply(
-            lambda x: (
-                "PINTURA"
-                if x == "VITRIFICADO"
-                else ("PAQUETE" if pd.isna(x) or x == "" else x)
-            )
+            lambda x: "PINTURA" if x == "VITRIFICADO" else "PAQUETE" if pd.isna(x) or x == "" else x
         )
 
+        #Merge con desfases_lite para agregar el corte correspondiente
         self.lista_agrupada = pd.merge(
             self.lista_agrupada,
             self.desfases_lite[["Tipo_Familia", "corte"]],
             on="Tipo_Familia",
             how="left",
-        )
-
-        self.lista_agrupada.drop_duplicates(subset="id_unico", inplace=True)
+        ).drop_duplicates(subset="id_unico")
 
         return self.lista_agrupada
+
     
     def evaluar_iteracion(self, agrupacion_lotes_familia, agrupacion_lotes_familia_materiales):
-        min_grupo = agrupacion_lotes_familia["Grupo"].min()
-        max_grupo = agrupacion_lotes_familia["Grupo"].max()
-        alertas_lotes_familia = {}        
-        for grupo in range(min_grupo, max_grupo + 1):
-            alertas_iterada = self.evaluar_optimizaciones(
-                agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo],
-                agrupacion_lotes_familia_materiales[
-                    agrupacion_lotes_familia_materiales["Grupo"] == grupo
-                ],
-            )
+        # Inicializar un diccionario para almacenar las alertas por grupo
+        alertas_lotes_familia = {}
 
+        # Obtener el rango de grupos
+        grupos = agrupacion_lotes_familia["Grupo"].unique()
+
+        # Iterar sobre cada grupo
+        for grupo in grupos:
+            # Filtrar los DataFrames por el grupo actual
+            df_familia = agrupacion_lotes_familia[agrupacion_lotes_familia["Grupo"] == grupo]
+            df_materiales = agrupacion_lotes_familia_materiales[agrupacion_lotes_familia_materiales["Grupo"] == grupo]
+
+            # Evaluar optimizaciones y generar alertas
+            alertas_iterada = self.evaluar_optimizaciones(df_familia, df_materiales)
+
+            # Si hay alertas, almacenarlas en el diccionario
             if alertas_iterada:
-                # Crear un DataFrame con la cantidad de alertas
-                df_alertas = pd.DataFrame({"Alerta": alertas_iterada})
-
-                # Almacenar el DataFrame en el diccionario
-                alertas_lotes_familia[grupo] = df_alertas
-                
+                alertas_lotes_familia[grupo] = pd.DataFrame({"Alerta": alertas_iterada})
+                    
         return alertas_lotes_familia
+
 
     def optimizar_agrupaciones(self):
         mejor_alertas = None
         mejor_agrupacion_lotes_familia = None
         mejor_agrupacion_lotes_familia_materiales = None
-    
-        for incremento in range(0, 30):#Ajustar incrementos de cantidad por familia
+        mejor_incremento = 0
+        
+        #Iterar sobre los incrementos para ajustar el tamaño de los grupos por familia
+        for incremento in range(30):  # Ajustar incrementos de cantidad por familia
             
-            agrupacion_lotes_familia = self.grupo_por_familia(incremento)#Agrupar por familia con el tamaño ajustado del grupo
-            agrupacion_lotes_familia_materiales = self.agrupacion_material_iterada(agrupacion_lotes_familia)#Agrupar materiales según los grupos
-            alertas_lotes_familia = self.evaluar_iteracion(agrupacion_lotes_familia, agrupacion_lotes_familia_materiales)#Evaluar optimizaciones
+            #Agrupar por familia con el tamaño ajustado del grupo
+            agrupacion_lotes_familia = self.grupo_por_familia(incremento)
+            
+            #Agrupar materiales según los grupos
+            agrupacion_lotes_familia_materiales = self.agrupacion_material_iterada(agrupacion_lotes_familia)
+            
+            #Evaluar optimizaciones y generar alertas
+            alertas_lotes_familia = self.evaluar_iteracion(agrupacion_lotes_familia, agrupacion_lotes_familia_materiales)
+            
             #Comparar y almacenar el mejor resultado
             if mejor_alertas is None or len(alertas_lotes_familia) < len(mejor_alertas):
                 mejor_alertas = alertas_lotes_familia
@@ -491,9 +470,13 @@ class Programacion_lotes:
                 mejor_agrupacion_lotes_familia_materiales = agrupacion_lotes_familia_materiales
                 mejor_incremento = incremento
             
-            if len(alertas_lotes_familia) == 0: #Break para caso ideal
+            #Si no hay alertas, se ha encontrado la agrupación óptima
+            if not alertas_lotes_familia:
                 break
-        print(f"Mejor agrupación fue encontrada con menor número de alertas con incremento de {mejor_incremento} ordenes")
+
+        print(f"Mejor agrupación fue encontrada con menor número de alertas con incremento de {mejor_incremento} órdenes")
+               
         return mejor_agrupacion_lotes_familia, mejor_agrupacion_lotes_familia_materiales, mejor_alertas
+
 
 
