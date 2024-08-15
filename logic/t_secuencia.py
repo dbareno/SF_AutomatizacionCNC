@@ -80,99 +80,105 @@ class T_secuencia:
                 "C_Perforaciones": 100,
             },
         }
+        file_path = "data_loader/ordenes_optimizadas.xlsx"
+        self.secuencia_corte_lotes_programado = pd.read_excel(
+            file_path, sheet_name="secuencia_lotes"
+        )
 
-    def obtener_maquina_optima(self, cristal):
-
-        columnas_operaciones = [
-            "C_Chaflan",
-            "C_Caja",
-            "C_Bisel",
-            "C_BrilloC",
-            "C_BrilloP",
-            "C_CantoC",
-            "C_CantoP",
-            "C_Notch",
-            "C_Perforaciones",
-        ]
-
-        for i, maquina in enumerate(self.cncs):
-            cnc = maquina["CNC"]
-            if cnc in self.capacidades:
-                operaciones_validas = True
-                for columna in columnas_operaciones:
-                    if columna in cristal and cristal[columna] > 0:
-                        if (
-                            columna in self.capacidades[cnc]
-                            and cristal[columna] > self.capacidades[cnc][columna]
-                        ):
-                            operaciones_validas = False
-                            break
-                if operaciones_validas:
-                    return i
-
-        raise ValueError("No hay máquina adecuada para manejar este cristal.")
-
-    def distribuir_cristales(self, cristales_por_grupo):
-        # Filtrar solo las máquinas operativas
+    def distribuir_cristales(self, cristales_por_grupo, cant_lites):
+        # Filtrar y contar las máquinas operativas
         maquinas_operativas = [maquina for maquina in self.cncs if maquina["operativa"]]
         num_maquinas = len(maquinas_operativas)
-        maquinas = [[] for _ in range(num_maquinas)]
-        tiempos_mecanizado = [
-            0
-        ] * num_maquinas  # Inicializar tiempos de mecanizado para cada máquina
+        if num_maquinas == 0:
+            raise ValueError("No hay máquinas operativas disponibles.")
 
-        # Calcular el tiempo total de mecanizado del buffer y determinar el tiempo máximo teórico por máquina
+        # Inicializar variables
+        maquinas = [[] for _ in range(num_maquinas)]
+        tiempos_mecanizado = [0] * num_maquinas
+
+        # Calcular tiempos de mecanizado
         total_tiempo_buffer = sum(
             cristal["Tiempo"] for grupo in cristales_por_grupo for cristal in grupo
         )
-        tiempo_maximo_teorico_por_maquina = total_tiempo_buffer / num_maquinas
+        tiempo_maximo_teorico_por_maquina = (
+            total_tiempo_buffer + cant_lites
+        ) / num_maquinas
 
-        # Reorganizar cristales por clase
+        # Reorganizar cristales por clase y prioridad
         cristales_por_clase = {}
         for grupo in cristales_por_grupo:
             for cristal in grupo:
-                clase = cristal["PartShort"]
-                if clase not in cristales_por_clase:
-                    cristales_por_clase[clase] = []
-                cristales_por_clase[clase].append(cristal)
+                cristales_por_clase.setdefault(cristal["PartShort"], []).append(cristal)
 
-        # Distribuir cristales por clase
-        for clase, cristales in cristales_por_clase.items():
-            cristales.sort(key=lambda x: x["Perimetro"])  # Ordenar por perímetro
+        prioridades = (
+            self.secuencia_corte_lotes_programado[["Prioridad", "Tipo_Lote"]]
+            .drop_duplicates()
+            .sort_values(by=["Prioridad", "Tipo_Lote"])
+        )
+        prioridad_dict = prioridades.set_index("Prioridad")["Tipo_Lote"].to_dict()
 
-            maquina_idx = 0  # Índice de la máquina actual
-            for cristal in cristales:
-                maquina_asignada = False
-                while not maquina_asignada:
-                    try:
-                        if maquina_idx >= num_maquinas:
-                            # Asignar el cristal a la máquina con menor tiempo de mecanizado
-                            maquina_idx = tiempos_mecanizado.index(
-                                min(tiempos_mecanizado)
-                            )
-                            maquinas[maquina_idx].append(cristal)
-                            tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
-                            maquina_asignada = True
-                        else:
-                            # Verificar si la máquina actual puede manejar el cristal y no ha superado el tiempo máximo teórico
-                            if (
-                                self.verificar_maquina(cristal, maquina_idx)
-                                and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"]
-                                <= tiempo_maximo_teorico_por_maquina
-                            ):
-                                maquinas[maquina_idx].append(cristal)
-                                tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
-                                maquina_asignada = True
-                            else:
-                                # Pasar a la siguiente máquina si la actual no puede manejar el cristal o ha alcanzado el tiempo máximo
-                                maquina_idx += 1
-                    except ValueError as e:
-                        print(f"Error: {e}. Cristal no asignado: {cristal['ZFER']}")
-                        maquina_asignada = True
+        cristales_ordenados = []
+        for prioridad, tipo_lote in prioridad_dict.items():
+            for clase, cristales in cristales_por_clase.items():
+                cristales_prioritarios = [
+                    c for c in cristales if c.get("Prioridad") == prioridad
+                ]
+                cristales_prioritarios.sort(key=lambda x: x["Perimetro"])
+                cristales_ordenados.extend(cristales_prioritarios)
+
+        # Asignar operaciones y distribuir cristales
+        for cristal in cristales_ordenados:
+            tipo_lote = cristal.get("Tipo_Lote", "")
+            cristal["Operacion1"], cristal["Operacion2"] = (
+                ("MECANIZADO", "VITRIFICADO")
+                if tipo_lote == "PINTURA"
+                else ("MECANIZADO", "")
+            )
+
+            asignado = False
+            for intentos in range(num_maquinas):
+                maquina_idx = tiempos_mecanizado.index(min(tiempos_mecanizado))
+                if (
+                    self.verificar_maquina(cristal, maquina_idx)
+                    and tiempos_mecanizado[maquina_idx] + cristal["Tiempo"]
+                    <= tiempo_maximo_teorico_por_maquina
+                ):
+                    maquinas[maquina_idx].append(cristal)
+                    tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
+                    asignado = True
+                    break
+
+            if not asignado:
+                # Buscar máquinas entre 2 y 5 que puedan operar el cristal
+                maquina_idx = min(
+                    range(2, 6),
+                    key=lambda idx: (
+                        tiempos_mecanizado[idx]
+                        if self.verificar_maquina(cristal, idx)
+                        else float("inf")
+                    ),
+                )
+                if self.verificar_maquina(cristal, maquina_idx):
+                    maquinas[maquina_idx].append(cristal)
+                    tiempos_mecanizado[maquina_idx] += cristal["Tiempo"]
+                else:
+                    print(
+                        f"Error: No se puede asignar el cristal {cristal['ZFER']} a ninguna máquina disponible."
+                    )
 
         return maquinas
 
     def verificar_maquina(self, cristal, maquina_ideal):
+        # Verificar si la máquina no puede manejar el modelo "01VEXT"
+        if maquina_ideal in {0, 1} and cristal.get("ClaveModelo") == "01VEXT":
+            return False
+
+        # Obtener la máquina y sus capacidades
+        maquina = self.cncs[maquina_ideal]
+        cnc = maquina["CNC"]
+        capacidades_cnc = self.capacidades.get(cnc, {})
+
+        # Definir columnas de operaciones que necesitan verificación
         columnas_operaciones = [
             "C_Chaflan",
             "C_Caja",
@@ -185,18 +191,15 @@ class T_secuencia:
             "C_Perforaciones",
         ]
 
-        maquina = self.cncs[maquina_ideal]
-        cnc = maquina["CNC"]
-        if cnc in self.capacidades:
-            for columna in columnas_operaciones:
-                if columna in cristal and cristal[columna] > 0:
-                    if (
-                        columna in self.capacidades[cnc]
-                        and cristal[columna] > self.capacidades[cnc][columna]
-                    ):
-                        return False
-            return True
-        return False
+        # Verificar si la máquina puede manejar todas las operaciones del cristal
+        for columna in columnas_operaciones:
+            valor_operacion = cristal.get(columna, 0)
+            if valor_operacion > 0 and valor_operacion > capacidades_cnc.get(
+                columna, float("inf")
+            ):
+                return False
+
+        return True
 
     def calcular_tiempos_setup_asignaciones(self, clases):
         tiempo_adicional = 0
@@ -242,12 +245,10 @@ class T_secuencia:
 
         return valor_objetivo
 
-
-
-    def optimizar(self, lites, iteraciones=5000):
+    def optimizar(self, lites, cant_lites, iteraciones=1000):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
-        mejor_distribucion = self.distribuir_cristales(mejor_grupos)
+        mejor_distribucion = self.distribuir_cristales(mejor_grupos, cant_lites)
         lites_sorted = lites.sort_values(by="Perimetro").reset_index(drop=True)
         range_cluster = self.metodo_del_codo(
             lites_sorted["Perimetro"].values.reshape(-1, 1)
@@ -258,15 +259,14 @@ class T_secuencia:
             nuevos_grupos = self.agrupar_lites_kmeans(
                 lites.sample(frac=1).reset_index(drop=True), range_cluster
             )
-            nueva_distribucion = self.distribuir_cristales(nuevos_grupos)
+            nueva_distribucion = self.distribuir_cristales(nuevos_grupos, cant_lites)
+            nueva_distribucion = [
+                sorted(distribucion, key=lambda x: (x["Prioridad"], x["Perimetro"]))
+                for distribucion in nueva_distribucion
+            ]
             nuevo_valor_objetivo = self.funcion_objetivo(
                 nuevos_grupos
             )  # Evalúar la nueva solución
-
-            for i in range(len(mejor_distribucion)):
-                mejor_distribucion[i] = sorted(
-                    mejor_distribucion[i], key=lambda x: x["PartShort"]
-                )
 
             if (
                 nuevo_valor_objetivo < mejor_valor_objetivo
@@ -274,10 +274,6 @@ class T_secuencia:
                 mejor_distribucion = nueva_distribucion
                 mejor_valor_objetivo = nuevo_valor_objetivo
                 # Ordenar cada grupo por perímetro
-            for i in range(len(mejor_distribucion)):
-                mejor_distribucion[i] = sorted(
-                    mejor_distribucion[i], key=lambda x: x["Perimetro"]
-                )
 
         return mejor_distribucion
 
@@ -318,3 +314,48 @@ class T_secuencia:
         )  # +2 porque np.diff reduce el tamaño dos veces
 
         return optimal_k
+
+    def secuencia_cnc_optimizada(self, secuencia_optimizada):
+        df_cnc = []
+        with pd.ExcelWriter("Asignacion_CNC.xlsx") as writer:
+            for i, elemento in enumerate(secuencia_optimizada):
+                cnc_name = self.cncs[i]["CNC"]
+                # Extraer los datos de cada elemento en secuencia_optimizada
+                orden = [grupo["Orden"] for grupo in secuencia_optimizada[i]]
+                clave_modelo = [
+                    grupo["ClaveModelo"] for grupo in secuencia_optimizada[i]
+                ]
+                perimetro = [grupo["Perimetro"] for grupo in secuencia_optimizada[i]]
+                clase = [grupo["PartShort"] for grupo in secuencia_optimizada[i]]
+                tiempos = [grupo["Tiempo"] for grupo in secuencia_optimizada[i]]
+                prioridad = [grupo["Prioridad"] for grupo in secuencia_optimizada[i]]
+                tipo_cristal = [
+                    grupo["Operacion2"] for grupo in secuencia_optimizada[i]
+                ]
+
+                # Calcular la suma de tiempos y el tiempo adicional
+                suma_tiempos = sum(tiempos)
+                tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(
+                    self, clase
+                )
+                tiempo_total = suma_tiempos + tiempo_adicional
+
+                # Crear un DataFrame para el CNC actual
+                df_cnc = pd.DataFrame(
+                    {
+                        "CNC": cnc_name,
+                        "Orden": orden,
+                        "ClaveModelo": clave_modelo,
+                        "Perimetro": perimetro,
+                        "Clase": clase,
+                        "Tiempo": tiempos,
+                        "SumaTiempos": [suma_tiempos] * len(tiempos),
+                        "TiempoAdicional": [tiempo_adicional] * len(tiempos),
+                        "TiempoTotal": [tiempo_total] * len(tiempos),
+                        "Prioridad": prioridad,
+                        "Pintura": tipo_cristal,
+                    }
+                )
+
+                df_cnc.to_excel(writer, sheet_name=f"{cnc_name}", index=False)
+                print(f"Hoja de excel para {cnc_name} generado")
