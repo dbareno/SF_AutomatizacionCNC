@@ -236,91 +236,41 @@ class Programacion_lotes:
         return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas        
 
     def agrupacion_material(self, lista_optimizada):
-        self.completos = ["Alto", "Proyecto_alto", "Proyecto_especial"]
-        familia_por_material = (
-            lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"])
-            .size()
-            .reset_index(name="count")
-        )
-        self.lista_agrupada = pd.DataFrame(
-            familia_por_material, columns=["Material", "Tipo_Familia", "Operacion2"]
-        )
-        self.lista_agrupada = (
-            lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"])
-            .agg(
-                id_unico=("id_unico", list),
-                Cantidad_Ordenes=("Orden", lambda x: len(set(x))),
-                Cantidad_Lites=("id_unico", "size"),
-                Cantidad_Mecanizados=(
-                    "Operacion1",
-                    lambda x: (x == "MECANIZADO").sum(),
-                ),
-                Cantidad_Grandes=("Tamano", lambda x: (x == "GRANDE").sum()),
-                Cantidad_Pequenas=("Tamano", lambda x: (x == "PEQUENA").sum()),
-                AREA=("AREA", "sum"),
-            )
-            .reset_index()
-        )
-        self.lista_agrupada["Relacion_Grandes"] = (
-            self.lista_agrupada["Cantidad_Grandes"]
-            / self.lista_agrupada["Cantidad_Lites"]
-        )
-        self.lista_agrupada["Relacion_Pequenas"] = (
-            self.lista_agrupada["Cantidad_Pequenas"]
-            / self.lista_agrupada["Cantidad_Lites"]
-        )
-        self.lista_agrupada = self.lista_agrupada.merge(
-            self.lista_cristal, left_on="Material", right_on="material2", how="left"
-        )
-        self.lista_agrupada.drop(
-            columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True
-        )
-        self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
-            self.lista_agrupada["MEDIDA"] * 0.85
-        )
-        self.lista_agrupada.drop_duplicates(
-            subset="id_unico", keep="first", inplace=True
-        )
-        self.lista_agrupada.rename(
-            columns={"Operacion2": "Pintura/Paquete"}, inplace=True
-        )
-        self.lista_agrupada["Pintura/Paquete"] = self.lista_agrupada[
-            "Pintura/Paquete"
-        ].apply(
-            lambda x: (
-                "PINTURA"
-                if x == "VITRIFICADO"
-                else ("PAQUETE" if pd.isna(x) or x == "" else x)
-            )
+        #Paso 1: Agrupación inicial y agregación de datos
+        agrupacion = lista_optimizada.groupby(["Material", "Tipo_Familia", "Operacion2"]).agg(
+            id_unico=("id_unico", list),
+            Cantidad_Ordenes=("Orden", lambda x: len(set(x))),
+            Cantidad_Lites=("id_unico", "size"),
+            Cantidad_Mecanizados=("Operacion1", lambda x: (x == "MECANIZADO").sum()),
+            Cantidad_Grandes=("Tamano", lambda x: (x == "GRANDE").sum()),
+            Cantidad_Pequenas=("Tamano", lambda x: (x == "PEQUENA").sum()),
+            AREA=("AREA", "sum")
+        ).reset_index()
+
+        #Paso 2: Cálculo de proporciones y fusión con datos adicionales
+        agrupacion["Relacion_Grandes"] = agrupacion["Cantidad_Grandes"] / agrupacion["Cantidad_Lites"]
+        agrupacion["Relacion_Pequenas"] = agrupacion["Cantidad_Pequenas"] / agrupacion["Cantidad_Lites"]
+
+        #Paso 3: Fusión con datos de cristales y cálculo de la cantidad de cristales
+        agrupacion = agrupacion.merge(self.lista_cristal, left_on="Material", right_on="material2", how="left")
+        agrupacion["Cantidad_cristales"] = agrupacion["AREA"] / (agrupacion["MEDIDA"] * 0.85)
+
+        #Paso 4: Limpieza y renombrado de columnas
+        agrupacion.drop(columns=["material2", "COD MATERIAL", "MATERIAL"], inplace=True)
+        agrupacion.drop_duplicates(subset="id_unico", keep="first", inplace=True)
+
+        #Paso 5: Asignación de valores a "Pintura/Paquete"
+        agrupacion.rename(columns={"Operacion2": "Pintura/Paquete"}, inplace=True)
+        agrupacion["Pintura/Paquete"] = agrupacion["Pintura/Paquete"].apply(
+            lambda x: "PINTURA" if x == "VITRIFICADO" else ("PAQUETE" if pd.isna(x) or x == "" else x)
         )
 
-        self.lista_agrupada["Cantidad_cristales"] = self.lista_agrupada["AREA"] / (
-            self.lista_agrupada["MEDIDA"] * 0.85
-        )
-        self.lista_agrupada.drop_duplicates(
-            subset="id_unico", keep="first", inplace=True
-        )
-        self.lista_agrupada.rename(
-            columns={"Operacion2": "Pintura/Paquete"}, inplace=True
-        )
-        self.lista_agrupada["Pintura/Paquete"] = self.lista_agrupada[
-            "Pintura/Paquete"
-        ].apply(
-            lambda x: (
-                "PINTURA"
-                if x == "VITRIFICADO"
-                else ("PAQUETE" if pd.isna(x) or x == "" else x)
-            )
-        )
-        self.lista_agrupada = pd.merge(
-            self.lista_agrupada,
-            self.desfases_lite[["Tipo_Familia", "corte"]],
-            on="Tipo_Familia",
-            how="left",
-        )
-        self.lista_agrupada.drop_duplicates(subset="id_unico", inplace=True)
+        #Paso 6: Fusión con desfases y eliminación de duplicados
+        agrupacion = agrupacion.merge(self.desfases_lite[["Tipo_Familia", "corte"]], on="Tipo_Familia", how="left")
+        agrupacion.drop_duplicates(subset="id_unico", inplace=True)
 
-        return self.lista_agrupada
+        return agrupacion
+
 
     def evaluar_optimizaciones(self, df, df_agrupado):
         alertas = []
