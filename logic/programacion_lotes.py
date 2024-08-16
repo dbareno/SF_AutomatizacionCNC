@@ -534,23 +534,23 @@ class Programacion_lotes:
         mejor_agrupacion_lotes_familia = None
         mejor_agrupacion_lotes_familia_materiales = None
         mejor_incremento = 0
-        # Iterar sobre los incrementos para ajustar el tamaño de los grupos por familia
-        for incremento in range(30):  # Ajustar incrementos de cantidad por familia
+        #Iterar sobre los incrementos para ajustar el tamaño de los grupos por familia
+        for incremento in range(30):  #Ajustar incrementos de cantidad por familia
 
-            # Agrupar por familia con el tamaño ajustado del grupo
+            #Agrupar por familia con el tamaño ajustado del grupo
             agrupacion_lotes_familia = self.grupo_por_familia(incremento)
 
-            # Agrupar materiales según los grupos
+            #Agrupar materiales según los grupos
             agrupacion_lotes_familia_materiales = self.agrupacion_material_iterada(
                 agrupacion_lotes_familia
             )
 
-            # Evaluar optimizaciones y generar alertas
+            #Evaluar optimizaciones y generar alertas
             alertas_lotes_familia = self.evaluar_iteracion(
                 agrupacion_lotes_familia, agrupacion_lotes_familia_materiales
             )
 
-            # Comparar y almacenar el mejor resultado
+            #Comparar y almacenar el mejor resultado
             if mejor_alertas is None or len(alertas_lotes_familia) < len(mejor_alertas):
                 mejor_alertas = alertas_lotes_familia
                 mejor_agrupacion_lotes_familia = agrupacion_lotes_familia
@@ -559,7 +559,7 @@ class Programacion_lotes:
                 )
                 mejor_incremento = incremento
 
-            # Si no hay alertas, se ha encontrado la agrupación óptima
+            #Si no hay alertas, se ha encontrado la agrupación óptima
             if not alertas_lotes_familia:
                 break
 

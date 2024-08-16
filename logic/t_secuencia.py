@@ -245,7 +245,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, cant_lites, iteraciones=1000):
+    def optimizar(self, lites, cant_lites, iteraciones=5000):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos, cant_lites)
@@ -301,7 +301,7 @@ class T_secuencia:
 
     def metodo_del_codo(self, data):
         distortions = []
-        K = range(1, 11)
+        K = range(1, 5)
         for k in K:
             kmeans = KMeans(n_clusters=k)
             kmeans.fit(data)
