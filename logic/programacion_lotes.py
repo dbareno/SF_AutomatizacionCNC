@@ -534,9 +534,10 @@ class Programacion_lotes:
         mejor_agrupacion_lotes_familia = None
         mejor_agrupacion_lotes_familia_materiales = None
         mejor_incremento = 0
-
+        self.lista_orden_iterada['cant_max'] = self.lista_orden_iterada["Tipo_Familia"].map(self.cant_max)
+        min_elementos = np.ceil((self.lista_orden_iterada['cant_max'].min()) *1.5).astype(int)
         #Iterar sobre los incrementos para ajustar el tamaño de los grupos por familia
-        for incremento in range(30):  #Ajustar incrementos de cantidad por familia
+        for incremento in range(min_elementos):  #Ajustar incrementos de cantidad por familia
 
             #Agrupar por familia con el tamaño ajustado del grupo
             agrupacion_lotes_familia = self.grupo_por_familia(incremento)
