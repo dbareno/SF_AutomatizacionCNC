@@ -86,7 +86,7 @@ secuencia_optimizada = T_secuencia.optimizar(
     cant_lites,
 )
 print("Asignando lista final de CNC's")
-T_secuencia.secuencia_cnc_optimizada(self_secuencia, secuencia_optimizada)
+T_secuencia.secuencia_cnc_optimizada(self_secuencia, secuencia_optimizada, lista_pinturas)
 
 print("Asignando secuencias de lotes")
 secuencia_corte_lotes = Programacion_lotes.generar_secuencia_corte(

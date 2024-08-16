@@ -245,7 +245,7 @@ class T_secuencia:
 
         return valor_objetivo
 
-    def optimizar(self, lites, cant_lites, iteraciones=5000):
+    def optimizar(self, lites, cant_lites, iteraciones=100):
         mejor_grupos = self.agrupar_lites_kmeans(lites)
         mejor_valor_objetivo = self.funcion_objetivo(mejor_grupos)
         mejor_distribucion = self.distribuir_cristales(mejor_grupos, cant_lites)
@@ -315,8 +315,9 @@ class T_secuencia:
 
         return optimal_k
 
-    def secuencia_cnc_optimizada(self, secuencia_optimizada):
+    def secuencia_cnc_optimizada(self, secuencia_optimizada, lista_pinturas):
         df_cnc = []
+        pintura_dict = dict(zip(lista_pinturas["id_unico"], lista_pinturas["Operacion2"]))
         with pd.ExcelWriter("Asignacion_CNC.xlsx") as writer:
             for i, elemento in enumerate(secuencia_optimizada):
                 cnc_name = self.cncs[i]["CNC"]
@@ -329,10 +330,10 @@ class T_secuencia:
                 clase = [grupo["PartShort"] for grupo in secuencia_optimizada[i]]
                 tiempos = [grupo["Tiempo"] for grupo in secuencia_optimizada[i]]
                 prioridad = [grupo["Prioridad"] for grupo in secuencia_optimizada[i]]
-                tipo_cristal = [
-                    grupo["Operacion2"] for grupo in secuencia_optimizada[i]
-                ]
-
+                pintura = [pintura_dict.get(grupo["id_unico"], "")  # Utiliza un valor predeterminado si la clave no se encuentra
+                for grupo in secuencia_optimizada[i]]
+                
+                
                 # Calcular la suma de tiempos y el tiempo adicional
                 suma_tiempos = sum(tiempos)
                 tiempo_adicional = T_secuencia.calcular_tiempos_setup_asignaciones(
@@ -353,7 +354,7 @@ class T_secuencia:
                         "TiempoAdicional": [tiempo_adicional] * len(tiempos),
                         "TiempoTotal": [tiempo_total] * len(tiempos),
                         "Prioridad": prioridad,
-                        "Pintura": tipo_cristal,
+                        "Pintura": pintura,
                     }
                 )
 
