@@ -368,7 +368,7 @@ class Programacion_lotes:
         # Evaluar relación de piezas pequeñas y piezas grandes
         for _, row in df_agrupado[df_agrupado["Relacion_Pequenas"] < 0.75].iterrows():
             alertas.append(
-                f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']})"
+                f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una relación de piezas pequeñas menor a 0.75 ({row['Relacion_Pequenas']:.2f})"
             )
 
         # Evaluar cantidad de cristales para corte
@@ -378,7 +378,7 @@ class Programacion_lotes:
         ].iterrows():
             porcentaje = row["Cantidad_cristales"] % 1 * 100
             alertas.append(
-                f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de cristales menor a 2 con optimización de {porcentaje:.2f}%"
+                f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de laminas menor a 2 con optimización de {porcentaje:.2f}%"
             )
 
         return alertas
