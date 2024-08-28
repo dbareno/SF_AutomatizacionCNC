@@ -88,6 +88,7 @@ class Programacion_lotes:
             ),
             axis=1,
         )
+        
 
         self.lista_orden_iterada = self.lista_orden_iterada.merge(
             self.lista_proyectos[["Cliente_Despacho", "proyecto"]],
@@ -97,7 +98,6 @@ class Programacion_lotes:
         self.lista_orden_iterada["Tipo_Familia"] = self.lista_orden_iterada.apply(
             self.asignar_tipo_familia, axis=1
         )
-
         self.lista_orden_iterada.drop(
             columns=[
                 "Familia",
@@ -121,20 +121,30 @@ class Programacion_lotes:
         self.lista_orden_iterada["id_unico"] = self.lista_orden_iterada.apply(
             lambda row: f"{row['Orden']}{int(row['ZFER'])}{row['ClaveModelo']}", axis=1
         )
-        self.lista_orden_iterada.drop_duplicates(subset="Orden", inplace=True)
+        self.lista_orden_iterada.drop_duplicates(subset="id_unico", inplace=True)
+        #Eficiencia para las areas
+        self.lista_orden_iterada["AREA"]=self.lista_orden_iterada["AREA"]*1.1
 
         return self.lista_orden_iterada
 
     def grupo_por_familia(self, incremento=0):
         grupos = []
         grupo_num = 1
+        
+        ordenes_unicas = self.lista_orden_iterada.drop_duplicates(subset=["Orden"])
 
-        for familia, group_df in self.lista_orden_iterada.groupby("Tipo_Familia"):
+        for familia, group_df in ordenes_unicas.groupby("Tipo_Familia"):
             max_cant = self.cant_max.get(familia, len(group_df)) + incremento
 
             for i in range(0, len(group_df), max_cant):
-                subgrupo = group_df.iloc[i : i + max_cant].copy()
+                # Filtrar las órdenes únicas para formar un subgrupo
+                ordenes_subgrupo = group_df.iloc[i : i + max_cant]["Orden"]
+    
+                # Filtrar el DataFrame original para incluir todas las filas con esas órdenes
+                subgrupo = self.lista_orden_iterada[self.lista_orden_iterada["Orden"].isin(ordenes_subgrupo)].copy()
                 subgrupo["Grupo"] = grupo_num
+    
+                # Añadir el subgrupo a la lista de grupos
                 grupos.append(subgrupo)
                 grupo_num += 1
 
@@ -276,6 +286,8 @@ class Programacion_lotes:
         ]
 
         zfer_exploid_pinturas = zfer_exploid_pinturas.reset_index(drop=True)
+        #Corrección de eficiencia para las areas
+        self.zfer_exploid["AREA"]=self.zfer_exploid["AREA"]*1.1
 
         return self.zfer_exploid, zfer_exploid_mecanizados, zfer_exploid_pinturas
 
@@ -377,8 +389,9 @@ class Programacion_lotes:
             & ((df_agrupado["Cantidad_cristales"] % 1) < 0.5)
         ].iterrows():
             porcentaje = row["Cantidad_cristales"] % 1 * 100
+            cant_laminas = (row["Cantidad_cristales"] // 1) + 1
             alertas.append(
-                f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de laminas menor a 2 con optimización de {porcentaje:.2f}%"
+                f"Alerta: El material {row['Material']} de la familia {row['Tipo_Familia']} y de tipo {row['Pintura/Paquete']} tiene una cantidad de laminas: {cant_laminas:.0f} con optimización de ultima lamina de {porcentaje:.2f}%"
             )
 
         return alertas
@@ -534,8 +547,9 @@ class Programacion_lotes:
         mejor_agrupacion_lotes_familia = None
         mejor_agrupacion_lotes_familia_materiales = None
         mejor_incremento = 0
-        self.lista_orden_iterada['cant_max'] = self.lista_orden_iterada["Tipo_Familia"].map(self.cant_max)
-        min_elementos = np.ceil((self.lista_orden_iterada['cant_max'].min()) *1.5).astype(int)
+        lista_orden_iterada_drop_duplicates = self.lista_orden_iterada.drop_duplicates(subset = "Orden", inplace = False)
+        lista_orden_iterada_drop_duplicates['cant_max'] = lista_orden_iterada_drop_duplicates["Tipo_Familia"].map(self.cant_max)
+        min_elementos = np.ceil((lista_orden_iterada_drop_duplicates['cant_max'].min()) *1.3).astype(int)- np.ceil((lista_orden_iterada_drop_duplicates['cant_max'].min())).astype(int)
         #Iterar sobre los incrementos para ajustar el tamaño de los grupos por familia
         for incremento in range(min_elementos):  #Ajustar incrementos de cantidad por familia
 
