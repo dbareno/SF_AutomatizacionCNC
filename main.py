@@ -104,9 +104,9 @@ agrupacion_lotes_familia_materiales = Programacion_lotes.agrupacion_material_ite
 print("Evaluando optimizaciones para iteracion")
 alertas_lotes_familia = Programacion_lotes.evaluar_iteracion(self_programacion, agrupacion_lotes_familia, agrupacion_lotes_familia_materiales)
 mejor_agrupacion_lotes_familia, mejor_agrupacion_lotes_familia_materiales, mejor_alertas = Programacion_lotes.optimizar_agrupaciones(self_programacion)
-print("Exportando alertas en alertas_por_grupo.xlsx")
+print("Exportando alertas optimizadas en alertas_por_grupo_optimizadas.xlsx")
 # Exportar los DataFrames a un archivo Excel con una hoja por grupo
-with pd.ExcelWriter("alertas_por_grupo.xlsx") as writer:
+with pd.ExcelWriter("alertas_por_grupo_optimizadas.xlsx") as writer:
     for grupo, df in mejor_alertas.items():
         df.to_excel(writer, sheet_name=f"Grupo_{grupo}", index=False)
 # len(dfs_por_grupo[3])
@@ -132,13 +132,23 @@ for grupo in range(min_grupo, max_grupo + 1):
         
         # Almacenar el DataFrame en el diccionario
         dfs_por_grupo[grupo] = df_alertas
-
+print("Exportando alertas no optimizadas en alertas_por_grupo_no_optimizadas.xlsx")
 # Exportar los DataFrames a un archivo Excel con una hoja por grupo
-with pd.ExcelWriter('alertas_por_grupo.xlsx') as writer:
+with pd.ExcelWriter('alertas_por_grupo_no_optimizadas.xlsx') as writer:
     for grupo, df in dfs_por_grupo.items():
         df.to_excel(writer, sheet_name=f'Grupo_{grupo}', index=False)
 #len(dfs_por_grupo[3])
 #all_exist = lista_ordenes[lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
 #all_NOT_exist = lista_ordenes[~lista_ordenes["Orden"].isin(lista_optimizados["Orden"])]
 
+print("Exportando lotes_optimizados para planeación en Lotes_Optimizados.xlsx")
+lotes_sin_optimizar = agrupacion_lotes_familia.drop_duplicates(subset = "Orden")
+lotes_sin_optimizar = lotes_sin_optimizar.drop(columns = ["Operacion1", "Operacion2", "id_unico", "ClaveModelo"])
+
+lotes_finales_optimizados = mejor_agrupacion_lotes_familia.drop_duplicates(subset = "Orden")
+lotes_finales_optimizados = lotes_finales_optimizados.drop(columns = ["Operacion1", "Operacion2", "id_unico", "ClaveModelo", "AREA", "Tamano"])
+
+lotes_finales_optimizados.to_excel("Lotes_Optimizados.xlsx", index = False)
+    
 print("Finalizado")
+
