@@ -105,6 +105,7 @@ print("Evaluando optimizaciones para iteracion")
 alertas_lotes_familia = Programacion_lotes.evaluar_iteracion(self_programacion, agrupacion_lotes_familia, agrupacion_lotes_familia_materiales)
 mejor_agrupacion_lotes_familia, mejor_agrupacion_lotes_familia_materiales, mejor_alertas = Programacion_lotes.optimizar_agrupaciones(self_programacion)
 print("Exportando alertas optimizadas en alertas_por_grupo_optimizadas.xlsx")
+
 #Exportar los DataFrames a un archivo Excel con una hoja por grupo
 with pd.ExcelWriter("alertas_por_grupo_optimizadas.xlsx") as writer:
     for grupo, df in mejor_alertas.items():
@@ -133,6 +134,7 @@ for grupo in range(min_grupo, max_grupo + 1):
         # Almacenar el DataFrame en el diccionario
         dfs_por_grupo[grupo] = df_alertas
 print("Exportando alertas no optimizadas en alertas_por_grupo_no_optimizadas.xlsx")
+
 #Exportar los DataFrames a un archivo Excel con una hoja por grupo
 with pd.ExcelWriter('alertas_por_grupo_no_optimizadas.xlsx') as writer:
     for grupo, df in dfs_por_grupo.items():
