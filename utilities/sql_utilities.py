@@ -66,3 +66,9 @@ class SqlUtilities:
         conn = SqlUtilities.connect_sql(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
+    
+    def get_database_ing(query: str):
+        file_path = "data_loader/datos_ing.json"
+        conn = SqlUtilities.connect_sql(file_path)
+        bd = pd.read_sql(sql=query, con=conn)
+        return bd
