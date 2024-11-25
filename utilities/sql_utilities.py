@@ -55,6 +55,11 @@ class SqlUtilities:
         bd = pd.read_sql(sql=query, con=conn)
         return bd
 
+    def get_database_com(query: str):
+        file_path = "data_loader/datos_com.json"
+        conn = SqlUtilities.connect_sql(file_path)
+        bd = pd.read_sql(sql=query, con=conn)
+        return bd
 
     def get_database_calendar(query: str):
         file_path = "data_loader/datos_calendar.json"
