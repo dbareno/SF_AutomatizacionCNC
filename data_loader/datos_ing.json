@@ -1,7 +1,0 @@
-{
-    "SERVER":"agpcolsap.database.windows.net",
-    "DB":"DB_COL_SAP",
-    "DRIVER":"SQL Server",
-    "USER":"Viewer",
-    "PASSWORD": "AgpconsCol2023"
-}
