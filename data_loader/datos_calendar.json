@@ -1,7 +1,0 @@
-{
-    "SERVER" : "agpcolcalendario.database.windows.net",
-    "DB" : "CalendarioAGP",
-    "DRIVER" : "SQL Server",
-    "USER" : "Consulta",
-    "PASSWORD" : "@GPgl4$$2021"
-}

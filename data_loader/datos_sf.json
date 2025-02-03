@@ -1,7 +1,0 @@
-{
-    "SERVER":"192.168.2.23",
-    "DB":"SmartFactory",
-    "DRIVER":"SQL Server",
-    "USER":"Consulta",
-    "PASSWORD":"@GPgl4$$2021"
-}
