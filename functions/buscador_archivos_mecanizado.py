@@ -68,7 +68,7 @@ class ArchivosMecanizado:
         query = """SELECT DISTINCT ZFER
                 FROM TCAL_CALENDARIO_COLOMBIA_DIRECT
                 WHERE Puestodetrabajo = 'Planeacion'
-                AND FechaCreacion >= DATEADD(week, -2, GETDATE())"""
+                AND FechaCreacion > DATEADD(DAY,-2, GETDATE())"""
         
         #Obtiene los datos desde la base de datos
         self.calendario = SqlUtilities.get_database_cal(query)
@@ -79,7 +79,7 @@ class ArchivosMecanizado:
         #Usa los registros obtenidos para buscar archivos de mecanizado en la base de datos
         zfer_list = self.calendario["ZFER"].unique().tolist()
         zfer_str = ", ".join(f"'{x}'" for x in zfer_list)
-        query = f"SELECT Material, DOCUMENTO FROM ODATA_ZFER_RUTAS_DXF WHERE Material IN ({zfer_str}) AND RUTA NOT LIKE '%Corte PC%' AND DOCUMENTO NOT LIKE '%PU%' AND DOCUMENTO NOT LIKE '%PC%'"
+        query = f"SELECT DISTINCT Material, DOCUMENTO FROM ODATA_ZFER_RUTAS_DXF WHERE Material IN ({zfer_str}) AND RUTA NOT LIKE '%Corte PC%' AND DOCUMENTO NOT LIKE '%PU%' AND DOCUMENTO NOT LIKE '%PC%' AND ALTERNATIVA = 1 AND POSICION NOT LIKE '%05'"
         
         #Obtiene los archivos correspondientes a los materiales desde la base de datos
         self.archivos_zfer = SqlUtilities.get_database_sap(query)
@@ -93,13 +93,21 @@ class ArchivosMecanizado:
         #Realiza la comparación entre los archivos creados y los solicitados en la base de datos
         df_comparado = self.df_total_creados.merge(self.archivos_zfer, on="DOCUMENTO", how="outer", indicator=True)
         
-        #Filtra los documentos que están presentes en ambos conjuntos (comunes)
-        documentos_comunes = df_comparado[df_comparado["_merge"] == "both"]
-        documentos_comunes.to_excel("comunes.xlsx", index=True)
+        #Cambio de nombres de columna para mayor facilidad de entendimiento
+        df_comparado = df_comparado.rename(columns={"DOCUMENTO": "Nombre_Archivo", "Material": "ZFER"})
         
-        #Filtra los documentos que solo están en los solicitados (dxf)
+        #Filtrar y organziar los documentos que están presentes en ambos conjuntos (comunes) Para comprobaciones de archivos ya creados
+        documentos_comunes = df_comparado[df_comparado["_merge"] == "both"]
+        documentos_comunes.drop(columns='_merge',axis=1, inplace=True)
+        documentos_comunes.sort_values(by='ZFER')
+        documentos_comunes.to_excel("con_archivo_mecanizado.xlsx", index=False)
+        
+        #Filtrar y organizar los documentos que solo están en los solicitados (dxf)
         solo_en_dxf = df_comparado[df_comparado["_merge"] == "right_only"]
-        solo_en_dxf.to_excel("solo_dxf.xlsx", index=True)
+        solo_en_dxf.drop(columns='_merge',axis=1, inplace = True)
+        solo_en_dxf.sort_values(by='ZFER')
+        solo_en_dxf.to_excel(r"C:\Users\dibareno\OneDrive - AGP GROUP\SmartFactory_plano\CNC_Archivos_mecanizado\sin_archivo_mecanizado.xlsx", index=False)
+        
         
         return documentos_comunes, solo_en_dxf
 
@@ -107,6 +115,6 @@ class ArchivosMecanizado:
         #Ejecuta el proceso completo de lectura y comparación de archivos
         self.obtener_dataframes()
         self.encontrar_lites_corte()
-        self.buscador_archivos_mecanizado_en_planeacion()
+        print(self.buscador_archivos_mecanizado_en_planeacion())
         comunes = self.comparar_creados_y_solicitados()
         print(comunes)
