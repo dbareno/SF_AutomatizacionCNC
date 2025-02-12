@@ -1,7 +1,9 @@
 import os
 import pandas as pd
+from datetime import datetime, timedelta
 from functions.log_manager import LogManager
 from functions.sql_utilities import SqlUtilities
+from functions.sharepoint_function import SharePointConnector
 import warnings
 
 #Se suprime cualquier advertencia en la ejecución del código
@@ -27,7 +29,6 @@ class ArchivosMecanizado:
         self.df_x5 = None
         self.df_x5_2_5 = None
         self.archivos_zfer = None
-        self.calendario = None
 
     @log_manager.log_errors(sector="Lectura Archivos Mecanizado")
     def obtener_dataframes(self):
@@ -48,42 +49,36 @@ class ArchivosMecanizado:
         return self.df_total_creados
 
     @log_manager.log_errors(sector="Lectura Archivos Mecanizado")
-    def obtener_duplicados(self):
-        #Encuentra archivos duplicados en la lista y los guarda en un DataFrame
-        duplicados = self.df_total_creados["DOCUMENTO"].value_counts()
-        self.archivos_duplicados = duplicados[duplicados > 1]
-
-    @log_manager.log_errors(sector="Lectura Archivos Mecanizado")
     def guardar_excel(self):
         #Guarda los DataFrames en archivos Excel separados
         self.df_ex1.to_excel("ex1.xlsx", index=False)
         self.df_ex2.to_excel("ex2.xlsx", index=False)
         self.df_x5.to_excel("x5.xlsx", index=False)
         self.df_x5_2_5.to_excel("x5_2_5.xlsx", index=False)
-        self.archivos_duplicados.to_excel("duplicados.xlsx", index=True)
 
-    @log_manager.log_errors(sector="Buscador lites Corte")
-    def encontrar_lites_corte(self):
-        #Realiza una consulta SQL para obtener los registros más recientes de la tabla de calendario
-        query = """SELECT DISTINCT ZFER
-                FROM TCAL_CALENDARIO_COLOMBIA_DIRECT
-                WHERE Puestodetrabajo = 'Planeacion'
-                AND FechaCreacion > DATEADD(DAY,-2, GETDATE())"""
+    @log_manager.log_errors(sector="Buscador lites en plan de corte")
+    def encontrar_lites_plan_de_corte(self):
         
-        #Obtiene los datos desde la base de datos
-        self.calendario = SqlUtilities.get_database_cal(query)
-        return self.calendario
+        df_plan_corte = SharePointConnector.obtener_excel_plan_corte()
+        zfers_filtrados = df_plan_corte[["ZFER", "FECHA DE CORTE"]]
+        zfer_filtrados = zfers_filtrados[zfers_filtrados["ZFER"].notna()]
+        zfer_filtrados["ZFER"] = zfers_filtrados["ZFER"].astype("Int64")
+        #Convertir la columna de fecha a tipo datetime (si no lo es ya)
+        zfers_filtrados["FECHA DE CORTE"] = pd.to_datetime(zfers_filtrados["FECHA DE CORTE"], errors="coerce")
+        #Condicional pefinir cantidad de dias de antelación para la verificación de archivosde mecanizado
+        fecha_minima = datetime.today() + timedelta(days=2)
+        self.zfers_filtrados = zfers_filtrados[zfers_filtrados["FECHA DE CORTE"] > fecha_minima]
+        print(self.zfers_filtrados)
 
     @log_manager.log_errors(sector="Buscador dxf mecanizado")
-    def buscador_archivos_mecanizado_en_planeacion(self):
+    def buscador_archivos_mecanizado(self):
         #Usa los registros obtenidos para buscar archivos de mecanizado en la base de datos
-        zfer_list = self.calendario["ZFER"].unique().tolist()
+        zfer_list = self.zfers_filtrados["ZFER"].unique().tolist()
         zfer_str = ", ".join(f"'{x}'" for x in zfer_list)
         query = f"SELECT DISTINCT Material, DOCUMENTO FROM ODATA_ZFER_RUTAS_DXF WHERE Material IN ({zfer_str}) AND RUTA NOT LIKE '%Corte PC%' AND DOCUMENTO NOT LIKE '%PU%' AND DOCUMENTO NOT LIKE '%PC%' AND ALTERNATIVA = 1 AND POSICION NOT LIKE '%05'"
         
         #Obtiene los archivos correspondientes a los materiales desde la base de datos
         self.archivos_zfer = SqlUtilities.get_database_sap(query)
-        return self.archivos_zfer
 
     @log_manager.log_errors(sector="Buscador lites Corte")
     def comparar_creados_y_solicitados(self):
@@ -114,7 +109,8 @@ class ArchivosMecanizado:
     def ejecutar_lectura_mecanizados(self):
         #Ejecuta el proceso completo de lectura y comparación de archivos
         self.obtener_dataframes()
-        self.encontrar_lites_corte()
-        print(self.buscador_archivos_mecanizado_en_planeacion())
-        comunes = self.comparar_creados_y_solicitados()
-        print(comunes)
+        self.encontrar_lites_plan_de_corte()
+        self.buscador_archivos_mecanizado() #temp
+        #programados, no_programados = self.comparar_creados_y_solicitados()
+        #print(len(programados))
+        #print(len(no_programados))
