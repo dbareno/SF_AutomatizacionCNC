@@ -61,14 +61,20 @@ class ArchivosMecanizado:
         
         df_plan_corte = SharePointConnector.obtener_excel_plan_corte()
         zfers_filtrados = df_plan_corte[["ZFER", "FECHA DE CORTE"]]
-        zfer_filtrados = zfers_filtrados[zfers_filtrados["ZFER"].notna()]
-        zfer_filtrados["ZFER"] = zfers_filtrados["ZFER"].astype("Int64")
+        zfers_filtrados["ZFER"] = zfers_filtrados["ZFER"].fillna(0).astype(int)
+        zfers_filtrados = zfers_filtrados[zfers_filtrados["ZFER"] != 0]
         #Convertir la columna de fecha a tipo datetime (si no lo es ya)
         zfers_filtrados["FECHA DE CORTE"] = pd.to_datetime(zfers_filtrados["FECHA DE CORTE"], errors="coerce")
         #Condicional pefinir cantidad de dias de antelación para la verificación de archivosde mecanizado
-        fecha_minima = datetime.today() + timedelta(days=2)
-        self.zfers_filtrados = zfers_filtrados[zfers_filtrados["FECHA DE CORTE"] > fecha_minima]
+        fecha_minima = datetime.today()
+        fecha_maxima = datetime.today() + timedelta(days=2)
+
+        self.zfers_filtrados = zfers_filtrados[
+            (zfers_filtrados["FECHA DE CORTE"] >= fecha_minima) &
+            (zfers_filtrados["FECHA DE CORTE"] <= fecha_maxima)
+        ]
         print(self.zfers_filtrados)
+        return self.zfers_filtrados
 
     @log_manager.log_errors(sector="Buscador dxf mecanizado")
     def buscador_archivos_mecanizado(self):
@@ -100,7 +106,7 @@ class ArchivosMecanizado:
         #Filtrar y organizar los documentos que solo están en los solicitados (dxf)
         solo_en_dxf = df_comparado[df_comparado["_merge"] == "right_only"]
         solo_en_dxf.drop(columns='_merge',axis=1, inplace = True)
-        solo_en_dxf.sort_values(by='ZFER')
+        solo_en_dxf = solo_en_dxf.sort_values(by='ZFER')
         solo_en_dxf.to_excel(r"C:\Users\dibareno\OneDrive - AGP GROUP\SmartFactory_plano\CNC_Archivos_mecanizado\sin_archivo_mecanizado.xlsx", index=False)
         
         
@@ -110,7 +116,6 @@ class ArchivosMecanizado:
         #Ejecuta el proceso completo de lectura y comparación de archivos
         self.obtener_dataframes()
         self.encontrar_lites_plan_de_corte()
-        self.buscador_archivos_mecanizado() #temp
-        #programados, no_programados = self.comparar_creados_y_solicitados()
-        #print(len(programados))
-        #print(len(no_programados))
+        self.buscador_archivos_mecanizado()
+        self.comparar_creados_y_solicitados()
+
