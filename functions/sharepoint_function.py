@@ -6,7 +6,7 @@ import json
 from io import BytesIO
 
 class SharePointConnector():
-    def obtener_excel_plan_corte():
+    def obtener_excel_plan_corte(hoja):
         try:
             #Cargar credenciales desde el JSON
             with open('data_loader/datos_sharepoint.json', 'r') as file:
@@ -34,9 +34,9 @@ class SharePointConnector():
 
             #Leer el archivo Excel con Pandas (Especificando solo la hoja "Lotes")
             print("Cargando hoja 'Lotes' en Pandas...")
-            df = pd.read_excel(bytes_file_obj, sheet_name="Lotes")  # Limita a 1000 filas para pruebas
+            df = pd.read_excel(bytes_file_obj, sheet_name= hoja)  # Limita a 1000 filas para pruebas
 
-            print(f"Archivo descargado y hoja 'Lotes' cargada correctamente.")
+            print(f"Archivo descargado y cargada correctamente.")
             return df
 
         except Exception as e:
