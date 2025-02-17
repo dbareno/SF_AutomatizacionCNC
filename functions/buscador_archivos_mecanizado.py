@@ -59,25 +59,38 @@ class ArchivosMecanizado:
     @log_manager.log_errors(sector="Buscador lites en plan de corte")
     def encontrar_lites_plan_de_corte(self):
         
-        df_plan_corte = SharePointConnector.obtener_excel_plan_corte()
-        zfers_filtrados = df_plan_corte[["ZFER", "FECHA DE CORTE"]]
-        zfers_filtrados["ZFER"] = zfers_filtrados["ZFER"].fillna(0).astype(int)
-        zfers_filtrados = zfers_filtrados[zfers_filtrados["ZFER"] != 0]
-        #Convertir la columna de fecha a tipo datetime (si no lo es ya)
-        zfers_filtrados["FECHA DE CORTE"] = pd.to_datetime(zfers_filtrados["FECHA DE CORTE"], errors="coerce")
-        #Condicional pefinir cantidad de dias de antelación para la verificación de archivosde mecanizado
-        fecha_minima = datetime.today()
-        fecha_maxima = datetime.today() + timedelta(days=2)
+        #Cargar datos desde SharePoint
+        df_plan_corte = SharePointConnector.obtener_excel_plan_corte(hoja="Plan de corte")
+        df_lotes = SharePointConnector.obtener_excel_plan_corte(hoja="Lotes")
 
-        self.zfers_filtrados = zfers_filtrados[
-            (zfers_filtrados["FECHA DE CORTE"] >= fecha_minima) &
-            (zfers_filtrados["FECHA DE CORTE"] <= fecha_maxima)
+        #Convertir "Fecha Corte" a datetime si no lo es
+        df_plan_corte["Fecha corte"] = pd.to_datetime(df_plan_corte["Fecha corte"], errors="coerce")
+
+        #Definir rango de fechas (ayer y hoy)
+        fecha_hoy = datetime.today().date()
+        fecha_ayer = fecha_hoy - timedelta(days=2)
+
+        #Filtrar órdenes de ayer y hoy
+        df_filtrado = df_plan_corte[
+            df_plan_corte["Fecha corte"].dt.date.isin([fecha_ayer, fecha_hoy])
         ]
-        print(self.zfers_filtrados)
-        return self.zfers_filtrados
+
+        #Extraer valores únicos de "Prioridad" del filtro
+        prioridades_filtradas = df_filtrado["Prioridad"].dropna().unique()
+
+        #Filtrar df_lotes por coincidencias en la columna "PRIORIDAD"
+        df_lotes_filtrado = df_lotes[df_lotes["PRIORIDAD"].isin(prioridades_filtradas)]
+
+        #Extraer los valores de ZFER de df_lotes filtrado
+        zfers_lotes = df_lotes_filtrado[["ZFER", "PRIORIDAD"]].dropna()
+        zfers_lotes["ZFER"] = zfers_lotes["ZFER"].astype(int)  # Convertir a int
+        self.zfers_filtrados = zfers_lotes
 
     @log_manager.log_errors(sector="Buscador dxf mecanizado")
     def buscador_archivos_mecanizado(self):
+        """
+        Esta función está encargada de utilizar la lista de zfers que se encuentran al momento de cruzar los zfers con los lotes
+        """
         #Usa los registros obtenidos para buscar archivos de mecanizado en la base de datos
         zfer_list = self.zfers_filtrados["ZFER"].unique().tolist()
         zfer_str = ", ".join(f"'{x}'" for x in zfer_list)
@@ -108,7 +121,7 @@ class ArchivosMecanizado:
         solo_en_dxf.drop(columns='_merge',axis=1, inplace = True)
         solo_en_dxf = solo_en_dxf.sort_values(by='ZFER')
         solo_en_dxf.to_excel(r"C:\Users\dibareno\OneDrive - AGP GROUP\SmartFactory_plano\CNC_Archivos_mecanizado\sin_archivo_mecanizado.xlsx", index=False)
-        
+        print("Archivo nuevo creado!")
         
         return documentos_comunes, solo_en_dxf
 
