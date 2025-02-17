@@ -26,17 +26,17 @@ class SharePointConnector():
 
             #Construir la ruta correcta dentro de SharePoint
             ruta_relativa = f"{biblioteca_nombre}/{carpeta_general}/{carpeta_frente}/{archivo_nombre}"
-            print(f"Intentando descargar: {ruta_relativa}")
+            print(f"Intentando descargar: {ruta_relativa} para la hoja {hoja}")
 
             #Descargar el archivo desde SharePoint
             response = File.open_binary(ctx, f"/sites/EquipoPlaneacinColombia/{ruta_relativa}")
             bytes_file_obj = BytesIO(response.content)
 
             #Leer el archivo Excel con Pandas (Especificando solo la hoja "Lotes")
-            print("Cargando hoja 'Lotes' en Pandas...")
-            df = pd.read_excel(bytes_file_obj, sheet_name= hoja)  # Limita a 1000 filas para pruebas
+            print(f"Cargando hoja {hoja} en Pandas...")
+            df = pd.read_excel(bytes_file_obj, sheet_name= hoja)
 
-            print(f"Archivo descargado y cargada correctamente.")
+            print(f"Archivo descargado y cargado correctamente.")
             return df
 
         except Exception as e:
