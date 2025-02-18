@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from functions.log_manager import LogManager
 from functions.sql_utilities import SqlUtilities
 from functions.sharepoint_function import SharePointConnector
+from openpyxl import load_workbook
 import warnings
 
 #Se suprime cualquier advertencia en la ejecución del código
@@ -94,36 +95,116 @@ class ArchivosMecanizado:
         #Usa los registros obtenidos para buscar archivos de mecanizado en la base de datos
         zfer_list = self.zfers_filtrados["ZFER"].unique().tolist()
         zfer_str = ", ".join(f"'{x}'" for x in zfer_list)
-        query = f"SELECT DISTINCT Material, DOCUMENTO FROM ODATA_ZFER_RUTAS_DXF WHERE Material IN ({zfer_str}) AND RUTA NOT LIKE '%Corte PC%' AND DOCUMENTO NOT LIKE '%PU%' AND DOCUMENTO NOT LIKE '%PC%' AND ALTERNATIVA = 1 AND POSICION NOT LIKE '%05'"
+        query = f"""SELECT DISTINCT 
+                    DXF.Material, 
+                    DXF.DOCUMENTO, 
+                    DXF.POSICION, 
+                    BOM.TEXTO1
+                    FROM ODATA_ZFER_RUTAS_DXF DXF WITH(NOLOCK)
+                    LEFT JOIN ODATA_ZFER_BOM BOM WITH(NOLOCK)
+                        ON DXF.Material = BOM.MATERIAL 
+                        AND DXF.POSICION = BOM.POSICION
+                    WHERE  
+                        DXF.MATERIAL IN ({zfer_str})
+                        AND DXF.RUTA NOT LIKE '%Corte PC%' 
+                        AND DXF.DOCUMENTO NOT LIKE '%PU%' 
+                        AND DXF.DOCUMENTO NOT LIKE '%PC%' 
+                        AND DXF.ALTERNATIVA = 1 
+                        AND DXF.POSICION NOT LIKE '%05'
+                        AND BOM.TEXTO1 LIKE 'MECANIZAR%'
+                    ORDER BY DXF.Material DESC
+                """
         
         #Obtiene los archivos correspondientes a los materiales desde la base de datos
         self.archivos_zfer = SqlUtilities.get_database_sap(query)
+    
+    @log_manager.log_errors(sector="Buscador Cantos")
+    def encontrar_zfer_cantos(self):
+        query = """
+                SELECT DISTINCT ZFER, C_CantoC, C_cantoP
+                 FROM SF_TiemposMecanizado WITH (NOLOCK)
+                """
+        df_zfer_cantos = SqlUtilities.get_database_sf(query)
+        return df_zfer_cantos
+    
+    @log_manager.log_errors(sector="Buscador Planos")
+    def encontrar_planos(self):
+        query = """
+                SELECT MATERIAL as ZFER, PLANO
+                FROM ODATA_ZFER_RUTAS_JPG WITH (NOLOCK)
+                """
+        df_zfer_planos = SqlUtilities.get_database_sap(query)
+        return df_zfer_planos
 
     @log_manager.log_errors(sector="Buscador lites Corte")
     def comparar_creados_y_solicitados(self):
-        #Elimina la extensión ".icp" de los documentos creados
+        # Elimina la extensión ".icp" de los documentos creados
         self.df_total_creados["DOCUMENTO"] = self.df_total_creados["DOCUMENTO"].str.replace(".icp", "", regex=True)
         
-        #Realiza la comparación entre los archivos creados y los solicitados en la base de datos
+        # Obtiene los datos de SF_TiemposMecanizado con la función encontrar_zfer_cantos()
+        df_zfer_cantos = self.encontrar_zfer_cantos()  # DataFrame con ZFER, C_cantoC, C_cantoP
+
+        # Obtiene los planos con la función encontrar_planos()
+        df_planos = self.encontrar_planos()  # DataFrame con ZFER y PLANO (rutas de los planos)
+
+        # Realiza la comparación entre los archivos creados y los solicitados en la base de datos
         df_comparado = self.df_total_creados.merge(self.archivos_zfer, on="DOCUMENTO", how="outer", indicator=True)
         
-        #Cambio de nombres de columna para mayor facilidad de entendimiento
+        # Cambio de nombres de columna para mayor facilidad de entendimiento
         df_comparado = df_comparado.rename(columns={"DOCUMENTO": "Nombre_Archivo", "Material": "ZFER"})
-        
-        #Filtrar y organziar los documentos que están presentes en ambos conjuntos (comunes) Para comprobaciones de archivos ya creados
-        documentos_comunes = df_comparado[df_comparado["_merge"] == "both"]
-        documentos_comunes.drop(columns='_merge',axis=1, inplace=True)
-        documentos_comunes.sort_values(by='ZFER')
-        documentos_comunes.to_excel("con_archivo_mecanizado.xlsx", index=False)
-        
-        #Filtrar y organizar los documentos que solo están en los solicitados (dxf)
-        solo_en_dxf = df_comparado[df_comparado["_merge"] == "right_only"]
-        solo_en_dxf.drop(columns='_merge',axis=1, inplace = True)
-        solo_en_dxf = solo_en_dxf.sort_values(by='ZFER')
-        solo_en_dxf.to_excel(r"C:\Users\dibareno\OneDrive - AGP GROUP\SmartFactory_plano\CNC_Archivos_mecanizado\sin_archivo_mecanizado.xlsx", index=False)
-        print("Archivo nuevo creado!")
-        
+
+        # Merge para agregar C_cantoC y C_cantoP
+        df_comparado = df_comparado.merge(df_zfer_cantos, on="ZFER", how="left")
+
+        # Merge para agregar la ruta del plano
+        df_comparado = df_comparado.merge(df_planos, on="ZFER", how="left")
+
+        # Crear la columna de hipervínculo en Excel con la fórmula HYPERLINK
+        df_comparado["PLANO_LINK"] = df_comparado["PLANO"].apply(
+            lambda x: f'=HYPERLINK("file://\{x}", "Abrir Plano")' if pd.notna(x) else "")
+
+        # Filtrar documentos que están en ambos conjuntos (comunes)
+        documentos_comunes = df_comparado[df_comparado["_merge"] == "both"].drop(columns=["_merge", "PLANO"])
+        documentos_comunes.sort_values(by="ZFER", inplace=True)
+
+        # Filtrar documentos que solo están en los solicitados (dxf)
+        solo_en_dxf = df_comparado[df_comparado["_merge"] == "right_only"].drop(columns=["_merge", "PLANO"])
+        solo_en_dxf.sort_values(by="ZFER", inplace=True)
+
+        # Rutas de salida para los archivos Excel
+        archivo_salida_comunes = "con_archivo_mecanizado.xlsx"
+        archivo_salida_dxf = r"C:\Users\dibareno\OneDrive - AGP GROUP\SmartFactory_plano\CNC_Archivos_mecanizado\sin_archivo_mecanizado.xlsx"
+
+        # Guardar en Excel usando openpyxl para que Excel reconozca las fórmulas
+        documentos_comunes.to_excel(archivo_salida_comunes, index=False, engine='openpyxl')
+        solo_en_dxf.to_excel(archivo_salida_dxf, index=False, engine='openpyxl')
+
+        # Función para asegurarse de que Excel interprete correctamente las fórmulas de HYPERLINK
+        def aplicar_hipervinculos(archivo, df):
+            wb = load_workbook(archivo)
+            ws = wb.active
+
+            # Obtener el índice de la columna PLANO_LINK
+            col_num = df.columns.get_loc("PLANO_LINK") + 1
+
+            # Reescribir las celdas en la columna de hipervínculo como fórmulas
+            for row in ws.iter_rows(min_row=2, max_row=ws.max_row, min_col=col_num, max_col=col_num):
+                for cell in row:
+                    if cell.value and cell.value.startswith('=HYPERLINK'):  # Verificar que la celda no sea None
+                        cell.value = f'{cell.value}'
+
+            # Guardar el archivo modificado
+            wb.save(archivo)
+
+        # Aplicar hipervínculos en ambos archivos
+        aplicar_hipervinculos(archivo_salida_comunes, documentos_comunes)
+        aplicar_hipervinculos(archivo_salida_dxf, solo_en_dxf)
+
+        print("Archivos nuevos creados con hipervínculos!")
+
         return documentos_comunes, solo_en_dxf
+
+
 
     def ejecutar_lectura_mecanizados(self):
         #Ejecuta el proceso completo de lectura y comparación de archivos
