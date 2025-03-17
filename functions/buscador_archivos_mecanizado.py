@@ -202,7 +202,7 @@ class ArchivosMecanizado:
 
         print("Archivos nuevos creados con hipervínculos!")
 
-        return documentos_comunes, solo_en_dxf
+        return solo_en_dxf
 
 
 
@@ -211,5 +211,6 @@ class ArchivosMecanizado:
         self.obtener_dataframes()
         self.encontrar_lites_plan_de_corte()
         self.buscador_archivos_mecanizado()
-        self.comparar_creados_y_solicitados()
+        solo_en_dxf = self.comparar_creados_y_solicitados()
+        return solo_en_dxf
 
