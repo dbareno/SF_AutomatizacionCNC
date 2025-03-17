@@ -2,5 +2,5 @@ import sys
 
 from functions.buscador_archivos_mecanizado import ArchivosMecanizado
 from functions.sharepoint_function import SharePointConnector
-
-
+from functions.mover_a_topes import DXF_Vidrio_Lateral
+from functions.rutas_dxf import BuscadorDXF
