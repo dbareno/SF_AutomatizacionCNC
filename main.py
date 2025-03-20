@@ -44,6 +44,7 @@ def main(opcion):
         sin_programar = pd.DataFrame({'ZFER': valores})
         df_rutas = BuscadorDXF.obtener_ruta_dxf(self= BuscadorDXF(sin_programar))
         ruta_out = r"\\192.168.2.2\cnc-revisados\automatizacion_topes"
+        i = 0
         for ruta in df_rutas['RUTA']:
             ruta = f"\{ruta}"
             transform = CalcularTransformaciones(ruta)
@@ -53,6 +54,8 @@ def main(opcion):
             ruta_salida = os.path.join(ruta_out, nombre_archivo)
             mover.transformar_dxf_2d(ruta, ruta_salida, theta_opt, tx_opt, ty_opt)
             #mover.combinar_dxf(r"data_loader\topes mesa v1.dxf", r"data_loader\mi_dibujo_transformado.dxf", r"data_loader\mi_dibujo_transformado.dxf" )
+            i = i + 1
+            print (i) 
 
 
 
