@@ -1,8 +1,11 @@
+import os
 import sys
 import pandas as pd
 
 from functions.buscador_archivos_mecanizado import ArchivosMecanizado
 from functions.sharepoint_function import SharePointConnector
 from functions.mover_a_topes_laterales import DXF_Vidrio_Lateral
-from functions.mover_a_topes_parabrisas import DXF_Vidrio_Parabrisas
+from functions.muestrear_dxf import Explode_DXF
+from functions.minimos_cuadrados import CalcularTransformaciones
+from functions.transform_dxf import MoverCristal
 from functions.rutas_dxf import BuscadorDXF
