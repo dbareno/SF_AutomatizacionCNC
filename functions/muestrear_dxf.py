@@ -84,16 +84,7 @@ class Explode_DXF:
 
             elif tipo in ["POLYLINE", "LWPOLYLINE"]:
                 # Explota la polilínea en subentidades
-                self.explode_polyline(entity)
-            
-        print("max")
-        print(max(self.all_points[0]))
-        print(min(self.all_points[0]))
-        
-        print("min")
-        print(max(self.all_points[1]))
-        print(min(self.all_points[1]))
-        
+                self.explode_polyline(entity)        
         
         return self.all_points
 
@@ -130,10 +121,3 @@ class Explode_DXF:
         plt.title(f"Geometría extraída de {self.ruta_dxf}")
         plt.legend()
         plt.show()
-
-
-if __name__ == "__main__":
-    ruta = r"\\192.168.2.2\cnc-revisados\MAZDA\MAZDA 6 SKYACTIV 4D S 2016\V-00 BLINTECH\11220A100.dxf"
-    exploder = Explode_DXF(ruta)
-    exploder.process_entities()   # Procesa todo el modelspace
-    exploder.plot_geometry()      # Dibuja la geometría
