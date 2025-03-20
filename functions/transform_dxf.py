@@ -97,6 +97,7 @@ class MoverCristal():
 
         # Guardar el DXF transformado
         doc.saveas(ruta_salida)
+        print(f"este dxf ha sido actualizado {ruta_salida}")
     
     def combinar_dxf(self, ruta_dxf1, ruta_dxf2, ruta_salida):
         """
