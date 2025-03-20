@@ -43,13 +43,18 @@ def main(opcion):
         # Crear DataFrame
         sin_programar = pd.DataFrame({'ZFER': valores})
         df_rutas = BuscadorDXF.obtener_ruta_dxf(self= BuscadorDXF(sin_programar))
-        
+        ruta_out = r"\\192.168.2.2\cnc-revisados\automatizacion_topes"
         for ruta in df_rutas['RUTA']:
-            vidrio = f"\{ruta}"
-            alineador = DXF_Vidrio_Parabrisas(vidrio)
-            alineador.leer_dxf()
-            alineador.ajustar_tangencia()
-            alineador.exportar_dxf()
+            ruta = f"\{ruta}"
+            transform = CalcularTransformaciones(ruta)
+            theta_opt, tx_opt, ty_opt = transform.calcular_minimos()
+            mover = MoverCristal()
+            nombre_archivo = os.path.basename(ruta)
+            ruta_salida = os.path.join(ruta_out, nombre_archivo)
+            mover.transformar_dxf_2d(ruta, ruta_salida, theta_opt, tx_opt, ty_opt)
+            #mover.combinar_dxf(r"data_loader\topes mesa v1.dxf", r"data_loader\mi_dibujo_transformado.dxf", r"data_loader\mi_dibujo_transformado.dxf" )
+
+
 
 
 
