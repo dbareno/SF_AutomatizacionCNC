@@ -10,16 +10,16 @@ class CalcularTransformaciones:
         Posteriormente, usar set_pieza() y set_circulos().
         """
         self.puntos_pieza = None
-        self.circulos = [
-        (2703, 1013, 13),
-        (1896, 1013, 13),
-        (3031, 700, 13)
+        self.circulos_grandes = [
+        (2703.635, 1013.022, 13),
+        (1896.635, 1013.022, 13),
+        (3031.388, 700.060, 13)
         ]
-        """self.circulos = [
+        self.circulos_pequeno = [
         (360.581, 315.221, 13),
         (587.588, 198.724, 13),
         (857.588, 198.724, 13)
-        ]"""
+        ]
         self.resultado = None  # Guardará el resultado de la optimización
 
         self.ruta = ruta
@@ -39,6 +39,7 @@ class CalcularTransformaciones:
         Define la lista de círculos como [(cx1, cy1, r1), (cx2, cy2, r2), ...].
         """
         # Validar que cada elemento tenga 3 valores
+
         for c in self.circulos:
             if len(c) != 3:
                 raise ValueError("Cada círculo debe ser (cx, cy, r).")
@@ -85,13 +86,22 @@ class CalcularTransformaciones:
         x_max = df_points[0].max()
         y_min = df_points[1].min()
         y_max = df_points[1].max()
-        topes_x_aprox = max(c[0] for c in self.circulos) - 26 -100 # -26 para diametro - 100 valor de seguridad para aproximacion a primera iteracion a topes
-        topes_y_aprox = min(c[1] for c in self.circulos) - 100 # valor de aproximacion para primera itracion a topes
+
+        tam_x = x_max - x_min #Encontrar en el rectangulo minimo el vlaor mas alejado en x  
+        tam_y = y_max - y_min #Encontrar en el rectangulo minimo el vlaor mas alejado en y
+        
+        if tam_x * tam_y < ((3031-1896)*(1013-700)):
+            topes_x_aprox = max(c[0] for c in self.circulos_pequeno)
+            topes_y_aprox = min(c[1] for c in self.circulos_pequeno)
+            self.circulos = self.circulos_pequeno
+        else:
+            topes_x_aprox = max(c[0] for c in self.circulos_grandes) - 50  # -26 para diametro - 10 valor de seguridad para aproximacion a primera iteracion a topes
+            topes_y_aprox = min(c[1] for c in self.circulos_grandes) - 50  # valor de aproximacion para primera itracion a topes
+            self.circulos = self.circulos_grandes
 
         tx_0 = (0-x_min) #Asegurar el punto minimo hacia el 0,0 del plano
         ty_0 = (0-y_min) #Asegurar el punto minimo hacia el 0,0 del plano 
-        tam_x = x_max - x_min #Encontrar en el rectangulo minimo el vlaor mas alejado en x  
-        tam_y = y_max - y_min #Encontrar en el rectangulo minimo el vlaor mas alejado en y
+
 
         self.tx_inicial = tx_0 + (topes_x_aprox - tam_x)
         self.ty_inicial = ty_0 + (topes_y_aprox - tam_y)
@@ -130,9 +140,9 @@ class CalcularTransformaciones:
 
         exploder = Explode_DXF(self.ruta)
         all_points = exploder.process_entities()
-        self.set_pieza(all_points)
-        self.set_circulos()
         self.calcular_parametros_iniciales(all_points=all_points)
+        self.set_pieza(all_points)
+        self.set_circulos()        
         resultado = self.resolver_tangencia()
         theta_opt, tx_opt, ty_opt = self.get_transformacion_optima()
         error_final = self.get_error_residual()
@@ -143,5 +153,5 @@ class CalcularTransformaciones:
         print("  ty =", ty_opt)
         print("Error residual =", error_final)
 
-        return theta_opt, tx_opt, ty_opt
+        return theta_opt, tx_opt, ty_opt, error_final
     
