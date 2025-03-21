@@ -89,24 +89,23 @@ class CalcularTransformaciones:
 
         tam_x = x_max - x_min #Encontrar en el rectangulo minimo el vlaor mas alejado en x  
         tam_y = y_max - y_min #Encontrar en el rectangulo minimo el vlaor mas alejado en y
+
+        tx_0 = (0-x_min) #Asegurar el punto minimo hacia el 0,0 del plano
+        ty_0 = (0-y_min) #Asegurar el punto minimo hacia el 0,0 del plano 
         
         if tam_x * tam_y < ((3031-1896)*(1013-700)):
-            topes_x_aprox = max(c[0] for c in self.circulos_pequeno)
-            topes_y_aprox = min(c[1] for c in self.circulos_pequeno)
+            topes_x_aprox = min(c[0] for c in self.circulos_pequeno) + 50
+            topes_y_aprox = min(c[1] for c in self.circulos_pequeno) + 50
             self.circulos = self.circulos_pequeno
+            self.tx_inicial = tx_0 + topes_x_aprox
+            self.ty_inicial = ty_0 + topes_y_aprox
         else:
             topes_x_aprox = max(c[0] for c in self.circulos_grandes) - 50  # -26 para diametro - 10 valor de seguridad para aproximacion a primera iteracion a topes
             topes_y_aprox = min(c[1] for c in self.circulos_grandes) - 50  # valor de aproximacion para primera itracion a topes
             self.circulos = self.circulos_grandes
-
-        tx_0 = (0-x_min) #Asegurar el punto minimo hacia el 0,0 del plano
-        ty_0 = (0-y_min) #Asegurar el punto minimo hacia el 0,0 del plano 
-
-
-        self.tx_inicial = tx_0 + (topes_x_aprox - tam_x)
-        self.ty_inicial = ty_0 + (topes_y_aprox - tam_y)
-
-
+            self.tx_inicial = tx_0 + (topes_x_aprox - tam_x)
+            self.ty_inicial = ty_0 + (topes_y_aprox - tam_y)
+            
     def resolver_tangencia(self, theta_inicial=0):
         """
         Ejecuta la optimización de mínimos cuadrados para encontrar
