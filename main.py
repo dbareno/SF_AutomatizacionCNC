@@ -7,11 +7,11 @@ def main(opcion):
         sin_programar = ArchivosMecanizado.ejecutar_lectura_mecanizados(self_buscador_archivos)    
         df_rutas = BuscadorDXF.obtener_ruta_dxf(self= BuscadorDXF(sin_programar))
         
-        for ruta in df_rutas['RUTA']:
+        """for ruta in df_rutas['RUTA']:
             vidrio = f"\{ruta}"
             alineador = DXF_Vidrio_Lateral(vidrio)
             alineador.alinear_vidrio()
-
+            """
         ruta_out = r"\\192.168.2.2\cnc-revisados\automatizacion_topes"
 
         for ruta in df_rutas['RUTA']:
