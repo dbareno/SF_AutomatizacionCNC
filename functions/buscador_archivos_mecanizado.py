@@ -123,6 +123,7 @@ class ArchivosMecanizado:
         query = """
                 SELECT DISTINCT ZFER, C_CantoC, C_cantoP
                  FROM SF_TiemposMecanizado WITH (NOLOCK)
+                 WHERE Operacion1 = 'MECANIZADO'
                 """
         df_zfer_cantos = SqlUtilities.get_database_sf(query)
         return df_zfer_cantos
