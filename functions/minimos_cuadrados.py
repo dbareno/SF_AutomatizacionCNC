@@ -16,9 +16,9 @@ class CalcularTransformaciones:
         (3031.388, 700.060, 13)
         ]
         self.circulos_pequeno = [
-        (360.581, 315.221, 13),
-        (587.588, 198.724, 13),
-        (857.588, 198.724, 13)
+        (347.588, 315.623, 13),
+        (587.588, 185.724, 13),
+        (857.588, 185.724, 13)
         ]
         self.resultado = None  # Guardará el resultado de la optimización
 
@@ -93,7 +93,7 @@ class CalcularTransformaciones:
         tx_0 = (0-x_min) #Asegurar el punto minimo hacia el 0,0 del plano
         ty_0 = (0-y_min) #Asegurar el punto minimo hacia el 0,0 del plano 
         
-        if tam_x * tam_y < ((3031-1896)*(1013-700)):
+        if tam_x * tam_y * 0.08 < ((3031-1896)*(1013-700)):
             topes_x_aprox = min(c[0] for c in self.circulos_pequeno) + 50
             topes_y_aprox = min(c[1] for c in self.circulos_pequeno) + 50
             self.circulos = self.circulos_pequeno
@@ -105,7 +105,7 @@ class CalcularTransformaciones:
             self.circulos = self.circulos_grandes
             self.tx_inicial = tx_0 + (topes_x_aprox - tam_x)
             self.ty_inicial = ty_0 + (topes_y_aprox - tam_y)
-            
+
     def resolver_tangencia(self, theta_inicial=0):
         """
         Ejecuta la optimización de mínimos cuadrados para encontrar
