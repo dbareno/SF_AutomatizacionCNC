@@ -12,9 +12,9 @@ class DXF_Vidrio_Lateral:
         self.dxf_vidrio = dxf_vidrio
         self.dxf_topes = r"data_loader\topes mesa v1.dxf"
         nombre_dxf = os.path.splitext(os.path.basename(self.dxf_vidrio))[0]
-        self.salida_carpeta = r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\auto_ajuste_topes"
+        self.salida_carpeta = r"\\192.168.2.2\cnc-revisados\automatizacion_topes\EXT1"
         os.makedirs(self.salida_carpeta, exist_ok=True)
-        self.salida_path = os.path.join(self.salida_carpeta, f"{nombre_dxf}_ajustado.dxf")
+        self.salida_path = os.path.join(self.salida_carpeta, f"{nombre_dxf}.dxf")
 
     def cargar_dxf(self, ruta):
         doc = ezdxf.readfile(ruta)
