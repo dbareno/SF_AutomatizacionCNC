@@ -93,15 +93,15 @@ class CalcularTransformaciones:
         tx_0 = (0-x_min) #Asegurar el punto minimo hacia el 0,0 del plano
         ty_0 = (0-y_min) #Asegurar el punto minimo hacia el 0,0 del plano 
         
-        if tam_x * tam_y * 0.08 < ((3031-1896)*(1013-700)):
-            topes_x_aprox = min(c[0] for c in self.circulos_pequeno) + 50
-            topes_y_aprox = min(c[1] for c in self.circulos_pequeno) + 50
+        if tam_x * tam_y < ((3031-1896)*(1013-700)):
+            topes_x_aprox = min(c[0] for c in self.circulos_pequeno) + 100
+            topes_y_aprox = min(c[1] for c in self.circulos_pequeno) + 100
             self.circulos = self.circulos_pequeno
             self.tx_inicial = tx_0 + topes_x_aprox
             self.ty_inicial = ty_0 + topes_y_aprox
         else:
-            topes_x_aprox = max(c[0] for c in self.circulos_grandes) - 50  # -26 para diametro - 10 valor de seguridad para aproximacion a primera iteracion a topes
-            topes_y_aprox = min(c[1] for c in self.circulos_grandes) - 50  # valor de aproximacion para primera itracion a topes
+            topes_x_aprox = max(c[0] for c in self.circulos_grandes) - 100  # -26 para diametro - 10 valor de seguridad para aproximacion a primera iteracion a topes
+            topes_y_aprox = min(c[1] for c in self.circulos_grandes) - 100  # valor de aproximacion para primera itracion a topes
             self.circulos = self.circulos_grandes
             self.tx_inicial = tx_0 + (topes_x_aprox - tam_x)
             self.ty_inicial = ty_0 + (topes_y_aprox - tam_y)
