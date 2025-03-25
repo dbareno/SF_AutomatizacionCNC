@@ -24,7 +24,7 @@ class BuscadorDXF():
                         )
                         SELECT MATERIAL, RUTA
                         FROM cte
-                        WHERE rn = 50;
+                        WHERE rn > 0;
                     """
 
             df_rutas = SqlUtilities.get_database_sap(query)
