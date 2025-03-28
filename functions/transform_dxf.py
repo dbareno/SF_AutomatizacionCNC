@@ -44,12 +44,14 @@ class MoverCristal():
                 # Actualizar
                 e.dxf.start = (nx1, ny1, z1)  # conservamos z
                 e.dxf.end   = (nx2, ny2, z2)
+                e.dxf.color = 7
 
             elif tipo == "CIRCLE":
                 # Centro
                 cx, cy, cz = e.dxf.center
                 (ncx, ncy) = rot_trans(cx, cy)
                 e.dxf.center = (ncx, ncy, cz)
+                e.dxf.color = 7
                 # Radio no cambia (rotación no afecta escalado)
                 # Angulo no aplica, es un círculo completo
 
@@ -65,6 +67,7 @@ class MoverCristal():
                 # Si rotas el arco en 'theta' => sumas deg_theta:
                 e.dxf.start_angle += deg_theta
                 e.dxf.end_angle   += deg_theta
+                e.dxf.color = 7
 
             elif tipo in ["LWPOLYLINE", "POLYLINE"]:
                 # Recorremos vértices
@@ -90,6 +93,7 @@ class MoverCristal():
                         x, y, z = v.dxf.location.x, v.dxf.location.y, v.dxf.location.z
                         nx, ny = rot_trans(x, y)
                         v.dxf.location = (nx, ny, z)
+                e.dxf.color = 7       
                     # Si ARC segments con bulge => no se ajustan ángulos 
                     # (la polilínea conserva la forma en su "bulge" local).
 

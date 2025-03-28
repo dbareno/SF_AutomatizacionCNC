@@ -196,9 +196,9 @@ class DXF_Vidrio_Lateral:
         return dy, dz
         
 
-    def normalizar_unidades(self, doc_salida, doc_vidrio):
+    def normalizar_unidades(self, doc_vidrio):
         unidades_vidrio = doc_vidrio.header.get("$INSUNITS", 4)  #4 = mm por defecto
-        doc_salida.header["$INSUNITS"] = unidades_vidrio
+        doc_vidrio.header["$INSUNITS"] = unidades_vidrio
 
     def guardar_archivos(self, doc_salida):
         dxf_path = self.salida_path
@@ -239,20 +239,17 @@ class DXF_Vidrio_Lateral:
             #5)Trasladar en X
             for ent in msp_vidrio:
                 ent.translate(dx, 0, 0)
-
-            #6)Cargar topes, crear DXF de salida, etc.
-            doc_topes, msp_topes = self.cargar_dxf(self.dxf_topes)
-            doc_salida = ezdxf.new()
-            msp_salida = doc_salida.modelspace()
-
-            for ent in msp_topes:
-                msp_salida.add_entity(ent.copy())
-
+            
+            # Eliminar entidades tipo POINT en el origen (o en general)
+            for ent in list(msp_vidrio):
+                if ent.dxftype() == "POINT" and ent.dxf.location.isclose((0, 0, 0)):
+                    msp_vidrio.delete_entity(ent)
+                
             for ent in msp_vidrio:
-                msp_salida.add_entity(ent.copy())
+                ent.dxf.color = 7  # NEgro /blanco segun fondo (según la tabla estándar de colores AutoCAD)
 
-            self.normalizar_unidades(doc_salida, doc_vidrio)
-            self.guardar_archivos(doc_salida)
+            self.normalizar_unidades(doc_vidrio)
+            self.guardar_archivos(doc_vidrio)
 
         except ValueError as e:
             print(f"Error al alinear el vidrio: {e}")
