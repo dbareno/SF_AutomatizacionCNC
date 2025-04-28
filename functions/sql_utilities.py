@@ -74,6 +74,13 @@ class SqlUtilities:
         conn = SqlUtilities.connect_sql(file_path)
         bd = pd.read_sql(sql=query, con=conn)
         return bd
+
+    @log_manager.log_errors(sector = 'Utilidades SQL')
+    def get_database_mtto(query: str):
+        file_path = "data_loader/datos_mantenimiento.json"
+        conn = SqlUtilities.connect_sql(file_path)
+        bd = pd.read_sql(sql=query, con=conn)
+        return bd
     
     @log_manager.log_errors(sector = 'Utilidades SQL')
     def insert_database_sf(query: str):
@@ -84,4 +91,8 @@ class SqlUtilities:
         conn.commit()
         cursor.close()
         conn.close()
+
+
+
+
 
