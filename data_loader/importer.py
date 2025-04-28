@@ -9,3 +9,4 @@ from functions.muestrear_dxf import Explode_DXF
 from functions.minimos_cuadrados import CalcularTransformaciones
 from functions.transform_dxf import MoverCristal
 from functions.rutas_dxf import BuscadorDXF
+from functions.estadistico_por_CNC import AnalizadorOperacionCNC
