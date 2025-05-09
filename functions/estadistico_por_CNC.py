@@ -12,7 +12,7 @@ class AnalizadorOperacionCNC:
         """
         query = """
                     SELECT *
-                    FROM CNC_Master_23_Corriente_Mandril
+                    FROM CNC_BOTTERO_Corriente_Mandril
                     ORDER BY TIEMPO DESC    
                 """
         df = SqlUtilities.get_database_mtto(query)
