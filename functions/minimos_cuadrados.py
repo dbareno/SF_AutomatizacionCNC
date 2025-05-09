@@ -4,22 +4,36 @@ from scipy.optimize import least_squares
 from functions.muestrear_dxf import Explode_DXF
 
 class CalcularTransformaciones:
-    def __init__(self, ruta):
+    def __init__(self, ruta, maquina):
         """
         Inicializa sin datos. 
         Posteriormente, usar set_pieza() y set_circulos().
         """
-        self.puntos_pieza = None
-        self.circulos_grandes = [
-        (2703.635, 1013.022, 13),
-        (1896.635, 1013.022, 13),
-        (3031.388, 700.060, 13)
-        ]
-        self.circulos_pequeno = [
-        (347.588, 315.623, 13),
-        (587.588, 185.724, 13),
-        (857.588, 185.724, 13)
-        ]
+        self.maquina = maquina
+        if maquina == '33.5':
+            self.puntos_pieza = None
+            self.circulos_grandes = [
+            (2703.635, 1013.022, 13),
+            (1896.635, 1013.022, 13),
+            (3031.388, 700.060, 13)
+            ]
+            self.circulos_pequeno = [
+            (347.588, 315.623, 13),
+            (587.588, 185.724, 13),
+            (857.588, 185.724, 13)
+            ]
+        elif maquina == '23':
+            self.puntos_pieza = None
+            self.circulos_grandes = [
+            (1784.820, -213.812, 13),
+            (984.820, -213.812, 13),
+            (2136.687, -568.003, 13)
+            ]
+            self.circulos_pequeno = [
+            (324.663, -1005, 13),
+            (515, -1138, 13),
+            (749.116, -1138, 13)
+            ]
         self.resultado = None  # Guardará el resultado de la optimización
 
         self.ruta = ruta
@@ -93,18 +107,33 @@ class CalcularTransformaciones:
         tx_0 = (0-x_min) #Asegurar el punto minimo hacia el 0,0 del plano
         ty_0 = (0-y_min) #Asegurar el punto minimo hacia el 0,0 del plano 
         
-        if tam_x * tam_y < ((3031-1896)*(1013-700)):
-            topes_x_aprox = min(c[0] for c in self.circulos_pequeno) + 100
-            topes_y_aprox = min(c[1] for c in self.circulos_pequeno) + 100
-            self.circulos = self.circulos_pequeno
-            self.tx_inicial = tx_0 + topes_x_aprox
-            self.ty_inicial = ty_0 + topes_y_aprox
-        else:
-            topes_x_aprox = max(c[0] for c in self.circulos_grandes) - 100  # -26 para diametro - 10 valor de seguridad para aproximacion a primera iteracion a topes
-            topes_y_aprox = min(c[1] for c in self.circulos_grandes) - 100  # valor de aproximacion para primera itracion a topes
-            self.circulos = self.circulos_grandes
-            self.tx_inicial = tx_0 + (topes_x_aprox - tam_x)
-            self.ty_inicial = ty_0 + (topes_y_aprox - tam_y)
+        if self.maquina == '33.5':
+            if tam_x * tam_y < ((3031-1896)*(1013-700)):
+                topes_x_aprox = min(c[0] for c in self.circulos_pequeno) + 100
+                topes_y_aprox = min(c[1] for c in self.circulos_pequeno) + 100
+                self.circulos = self.circulos_pequeno
+                self.tx_inicial = tx_0 + topes_x_aprox
+                self.ty_inicial = ty_0 + topes_y_aprox
+            else:
+                topes_x_aprox = max(c[0] for c in self.circulos_grandes) - 100  # -26 para diametro - 10 valor de seguridad para aproximacion a primera iteracion a topes
+                topes_y_aprox = min(c[1] for c in self.circulos_grandes) - 100  # valor de aproximacion para primera itracion a topes
+                self.circulos = self.circulos_grandes
+                self.tx_inicial = tx_0 + (topes_x_aprox - tam_x)
+                self.ty_inicial = ty_0 + (topes_y_aprox - tam_y)
+        
+        elif self.maquina == '23': 
+            if tam_x * tam_y < ((2136-984)*(568-213)):
+                topes_x_aprox = min(c[0] for c in self.circulos_pequeno) + 100
+                topes_y_aprox = min(c[1] for c in self.circulos_pequeno) + 100
+                self.circulos = self.circulos_pequeno
+                self.tx_inicial = tx_0 + topes_x_aprox
+                self.ty_inicial = ty_0 + topes_y_aprox
+            else:
+                topes_x_aprox = max(c[0] for c in self.circulos_grandes) - 100  # -26 para diametro - 10 valor de seguridad para aproximacion a primera iteracion a topes
+                topes_y_aprox = min(c[1] for c in self.circulos_grandes) - 100  # valor de aproximacion para primera itracion a topes
+                self.circulos = self.circulos_grandes
+                self.tx_inicial = tx_0 + (topes_x_aprox - tam_x)
+                self.ty_inicial = ty_0 + (topes_y_aprox - tam_y)
 
     def resolver_tangencia(self, theta_inicial=0):
         """
