@@ -83,7 +83,11 @@ def main(opcion):
                     resultados.append(fila_resultado)
             except Exception as e:
                 print(f"Error {e}")
-            
+    
+    elif opcion == 'WIP':
+        wip_cnc = AuditorWipCnc()
+        wip_cnc.ejecutar()
+                   
 
         
 if __name__ == "__main__":
