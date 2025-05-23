@@ -22,6 +22,7 @@ class ArchivosMecanizado:
         self.carpeta_ex2 = r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\EXT 2"
         self.carpeta_x5 = r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\PIEZAS X5"
         self.carpeta_x5_2_5 = r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\PIEZAS X5\PIEZAS X5 2.5"
+        self.carpeta_no_cnc = r"C:\\Users\\dibareno\\OneDrive - AGP GROUP\\SmartFactory_plano\\CNC_Archivos_mecanizado\\archivos_no_cnc.xlsx"
 
         #Inicialización de los DataFrames que almacenarán los archivos leídos y otros datos
         self.df_total_creados = None
@@ -42,8 +43,9 @@ class ArchivosMecanizado:
         self.df_ex2 = pd.DataFrame(archivos_ex2, columns=["DOCUMENTO"])
         self.df_x5 = pd.DataFrame(archivos_x5, columns=["DOCUMENTO"])
         self.df_x5_2_5 = pd.DataFrame(archivos_x5_2_5, columns=["DOCUMENTO"])
+        self.df_archivos_no_cnc = pd.read_excel(self.carpeta_no_cnc)
 
-        self.df_total_creados = pd.concat([self.df_ex1, self.df_ex2, self.df_x5, self.df_x5_2_5])
+        self.df_total_creados = pd.concat([self.df_ex1, self.df_ex2, self.df_x5, self.df_x5_2_5, self.df_archivos_no_cnc])
         return self.df_total_creados
 
     @log_manager.log_errors(sector="Lectura Archivos Mecanizado")
