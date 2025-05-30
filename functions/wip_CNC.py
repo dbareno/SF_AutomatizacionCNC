@@ -103,14 +103,14 @@ class AuditorWipCnc():
 
         #Comentarios comunes a todas las alertas
         comentarios = (
-            f"cantidad pinturas: {len(self.wip_pinturas)}, "
-            f"cantidad paquetes: {len(self.wip_paquetes)}"
+            f"Cantidad pinturas: {len(self.wip_pinturas)}, "
+            f"Cantidad paquetes: {len(self.wip_paquetes)}"
         )
 
         for tipo in self.alertas:
             anomalia = f"WIP {tipo} insuficiente"
             descripcion = (
-                f"El tiempo establecido del wip de {tipo} en cnc es insuficiente"
+                f"Paquetes: {round(self.total_tiempo_paquetes/3, 1)} min, Pinturas: {round(self.total_tiempo_pinturas/3, 1)} min"
             )
             doc = {
                 "Sector": "CNC",
