@@ -68,7 +68,7 @@ class AuditorWipCnc():
     def definir_alerta(self):
         """Construye self.alertas = lista de tipos con WIP insuficiente."""
         self.alertas = []
-        umbral = 135  # en minutos
+        umbral = 300  # en minutos
 
         if self.total_tiempo_pinturas < umbral:
             self.alertas.append('pinturas')
