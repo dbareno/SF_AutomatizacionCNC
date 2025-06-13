@@ -76,6 +76,7 @@ python main.py Topes23
 
 ## 6. Esructura del repositorio
 
+```bash
 ESMARTFACTORY-CNC/
 ├── data_loader/                # Importadores y archivos de configuración (.env)
 │   └── importer.py             # Importa clases clave para main
@@ -96,7 +97,7 @@ ESMARTFACTORY-CNC/
 ├── AuditorWIP.bat             # Ejecutable rápido para auditorías
 ├── requirements.txt           # Librerías necesarias
 ├── Git_Colaboracion_Guia.md   # Buenas prácticas para contribuir
-
+```
 
 
 ## 7. Conexiones Externas 
