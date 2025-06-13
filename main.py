@@ -1,95 +1,130 @@
 from data_loader.importer import *
+import os
+import sys
+import pandas as pd
 
-resultados = []
+"""
+Script principal para ejecutar distintas funcionalidades de automatización CNC:
+
+Opciones disponibles:
+- ConsultaMecanizados: Analiza archivos sin programar, alinea y transforma piezas para máquina 33.5.
+- Topes23: Similar a lo anterior, pero para máquina 23 (TopesLateralesM23).
+- WIP: Ejecuta el auditor de WIP CNC y genera alertas si hay tiempo insuficiente.
+- WIPPC: Ejecuta análisis de tiempos de mecanizado en el plan de corte.
+"""
+
+resultados = []  # Lista para guardar errores de transformación si el error > 100
+
+
 def main(opcion):
     if opcion == "ConsultaMecanizados":
         self_buscador_archivos = ArchivosMecanizado()
-        sin_programar = ArchivosMecanizado.ejecutar_lectura_mecanizados(self_buscador_archivos)    
-        df_rutas = BuscadorDXF.obtener_ruta_dxf(self= BuscadorDXF(sin_programar))
-        
-        
-        for ruta in df_rutas['RUTA']:
+        sin_programar = self_buscador_archivos.ejecutar_lectura_mecanizados()
+
+        df_rutas = BuscadorDXF(sin_programar).obtener_ruta_dxf()
+
+        # Paso 1: Alinear con DXF_Vidrio_Lateral
+        for ruta in df_rutas["RUTA"]:
             try:
-                vidrio = f"\{ruta}"
+                vidrio = f"\\{ruta}"
                 alineador = DXF_Vidrio_Lateral(vidrio)
                 alineador.alinear_vidrio()
             except Exception as e:
-                print(f"error {e}")
-            
-        ruta_out = r"\\192.168.2.2\cnc-revisados\automatizacion_topes\EXT2"
+                print(f"Error alineando {ruta}: {e}")
 
-        
-        for ruta in df_rutas['RUTA']:
+        # Paso 2: Aplicar transformaciones y guardar
+        ruta_out = r"\\192.168.2.2\cnc-revisados\automatizacion_topes\EXT2"
+        for ruta in df_rutas["RUTA"]:
             try:
-                ruta = f"\{ruta}"
-                transform = CalcularTransformaciones(ruta, maquina = '33.5')
+                ruta = f"\\{ruta}"
+                transform = CalcularTransformaciones(ruta, maquina="33.5")
                 theta_opt, tx_opt, ty_opt, error_final = transform.calcular_minimos()
-                if error_final < 100:   
+
+                if error_final < 100:
                     mover = MoverCristal()
                     nombre_archivo = os.path.basename(ruta)
                     ruta_salida = os.path.join(ruta_out, nombre_archivo)
-                    mover.transformar_dxf_2d(ruta, ruta_salida, theta_opt, tx_opt, ty_opt)
-        
+                    mover.transformar_dxf_2d(
+                        ruta, ruta_salida, theta_opt, tx_opt, ty_opt
+                    )
                 else:
-                    fila_resultado = {
-                        'theta_opt': theta_opt,
-                        'tx_opt': tx_opt,
-                        'ty_opt': ty_opt,
-                        'error_final': error_final
-                    }
-                    resultados.append(fila_resultado)
+                    resultados.append(
+                        {
+                            "theta_opt": theta_opt,
+                            "tx_opt": tx_opt,
+                            "ty_opt": ty_opt,
+                            "error_final": error_final,
+                        }
+                    )
             except Exception as e:
-                print(f"Error {e}")
+                print(f"Error transformando {ruta}: {e}")
 
-
-        df_resultados = pd.DataFrame(resultados)   
+        # Guardar errores de transformación
+        df_resultados = pd.DataFrame(resultados)
         df_resultados.to_excel("resultados_transformaciones.xlsx", index=False)
-
-
 
     elif opcion == "Topes23":
         self_buscador_archivos = ArchivosMecanizado()
-        sin_programar = ArchivosMecanizado.ejecutar_lectura_mecanizados(self_buscador_archivos)    
-        print("encontrando archivos sin programar")
-        df_rutas = BuscadorDXF.obtener_ruta_dxf(self= BuscadorDXF(sin_programar))
-        
-        for ruta in df_rutas['RUTA']:
+        sin_programar = self_buscador_archivos.ejecutar_lectura_mecanizados()
+        print("Encontrando archivos sin programar...")
+
+        df_rutas = BuscadorDXF(sin_programar).obtener_ruta_dxf()
+
+        # Paso 1: Alinear usando TopesLateralesM23
+        for ruta in df_rutas["RUTA"]:
             try:
-                vidrio = f"\{ruta}"
+                vidrio = f"\\{ruta}"
                 alineador = TopesLateralesM23(vidrio)
                 alineador.alinear_vidrio()
             except Exception as e:
-                print(f"error {e}")
-            
+                print(f"Error alineando {ruta}: {e}")
+
+        # Paso 2: Aplicar transformaciones para máquina 23
         ruta_out = r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\TOPES 23\EXT2"
-        for ruta in df_rutas['RUTA']:
+        for ruta in df_rutas["RUTA"]:
             try:
-                ruta = f"\{ruta}"
-                transform = CalcularTransformaciones(ruta, maquina = '23')
+                ruta = f"\\{ruta}"
+                transform = CalcularTransformaciones(ruta, maquina="23")
                 theta_opt, tx_opt, ty_opt, error_final = transform.calcular_minimos()
-                if error_final < 100:   
+
+                if error_final < 100:
                     mover = MoverCristal()
                     nombre_archivo = os.path.basename(ruta)
                     ruta_salida = os.path.join(ruta_out, nombre_archivo)
-                    mover.transformar_dxf_2d(ruta, ruta_salida, theta_opt, tx_opt, ty_opt)
-        
+                    mover.transformar_dxf_2d(
+                        ruta, ruta_salida, theta_opt, tx_opt, ty_opt
+                    )
                 else:
-                    fila_resultado = {
-                        'theta_opt': theta_opt,
-                        'tx_opt': tx_opt,
-                        'ty_opt': ty_opt,
-                        'error_final': error_final
-                    }
-                    resultados.append(fila_resultado)
+                    resultados.append(
+                        {
+                            "theta_opt": theta_opt,
+                            "tx_opt": tx_opt,
+                            "ty_opt": ty_opt,
+                            "error_final": error_final,
+                        }
+                    )
             except Exception as e:
-                print(f"Error {e}")
-    
-    elif opcion == 'WIP':
+                print(f"Error transformando {ruta}: {e}")
+
+    elif opcion == "WIP":
+        # Ejecuta auditor de WIP CNC (tiempos de pintura y paquete)
         wip_cnc = AuditorWipCnc()
         wip_cnc.ejecutar()
-                   
 
-        
+    elif opcion == "WIPPC":
+        # Ejecuta auditor de piezas programadas para corte (plan de corte)
+        wip_plan_corte = WipPlanCorte()
+        wip_plan_corte.ejecutar()
+
+    else:
+        print(f"Opción no válida: {opcion}")
+
+
 if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Debes ingresar una opción. Ejemplo:")
+        print("python main.py ConsultaMecanizados")
+        sys.exit(1)
+
     opcion = sys.argv[1]
     main(opcion)

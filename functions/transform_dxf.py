@@ -3,16 +3,30 @@ import math
 import numpy as np
 
 
-class MoverCristal():
+"""
+Clase encargada de aplicar transformaciones 2D (rotación y traslación) sobre archivos DXF
+y combinar múltiples archivos DXF en uno solo.
+
+Utiliza la biblioteca `ezdxf` para manipulación directa de entidades CAD.
+"""
+
+
+class MoverCristal:
 
     def transformar_dxf_2d(self, ruta_entrada, ruta_salida, theta, tx, ty):
         """
-        Aplica la transformación 2D:
-        - Rotación 'theta' (radianes) alrededor del origen (0,0)
+        Aplica una transformación 2D a un archivo DXF:
+        - Rotación θ (en radianes) alrededor del origen (0,0)
         - Traslación (tx, ty)
-        a todas las entidades del DXF (modelspace) y guarda el resultado en 'ruta_salida'.
 
-        Asume que el DXF es principalmente 2D (LINE, ARC, CIRCLE, LWPOLYLINE, POLYLINE).
+        Afecta todas las entidades del modelspace compatibles: LINE, ARC, CIRCLE, POLYLINE, LWPOLYLINE.
+        Guarda el resultado en un nuevo archivo en `ruta_salida`.
+
+        :param ruta_entrada: Ruta del archivo DXF original.
+        :param ruta_salida: Ruta donde se guardará el DXF transformado.
+        :param theta: Ángulo de rotación en radianes.
+        :param tx: Desplazamiento en X.
+        :param ty: Desplazamiento en Y.
         """
 
         # Lee el DXF de entrada
@@ -27,8 +41,8 @@ class MoverCristal():
             """
             Aplica la rotación + traslación en 2D a un punto (x, y).
             """
-            x_rot = x*cos_t - y*sin_t
-            y_rot = x*sin_t + y*cos_t
+            x_rot = x * cos_t - y * sin_t
+            y_rot = x * sin_t + y * cos_t
             return (x_rot + tx, y_rot + ty)
 
         # Recorre todas las entidades
@@ -43,7 +57,7 @@ class MoverCristal():
                 (nx2, ny2) = rot_trans(x2, y2)
                 # Actualizar
                 e.dxf.start = (nx1, ny1, z1)  # conservamos z
-                e.dxf.end   = (nx2, ny2, z2)
+                e.dxf.end = (nx2, ny2, z2)
                 e.dxf.color = 7
 
             elif tipo == "CIRCLE":
@@ -62,11 +76,11 @@ class MoverCristal():
                 e.dxf.center = (ncx, ncy, cz)
                 # El radio no cambia
                 # Ajustar ángulos de inicio/fin si quieres
-                # El "start_angle" y "end_angle" se definen en ABSOLUTO (grados) 
-                # respecto al eje X global. 
+                # El "start_angle" y "end_angle" se definen en ABSOLUTO (grados)
+                # respecto al eje X global.
                 # Si rotas el arco en 'theta' => sumas deg_theta:
                 e.dxf.start_angle += deg_theta
-                e.dxf.end_angle   += deg_theta
+                e.dxf.end_angle += deg_theta
                 e.dxf.color = 7
 
             elif tipo in ["LWPOLYLINE", "POLYLINE"]:
@@ -84,7 +98,7 @@ class MoverCristal():
                         else:
                             new_points.append((nx, ny))
                     e.clear()  # eliminamos vértices anteriores
-                    e.set_points(new_points, format='xyb') 
+                    e.set_points(new_points, format="xyb")
                     # 'xyb' => (x, y, bulge)
                 else:
                     # polilinea clásica => e.is_2d_polyline, e.vertices
@@ -93,20 +107,26 @@ class MoverCristal():
                         x, y, z = v.dxf.location.x, v.dxf.location.y, v.dxf.location.z
                         nx, ny = rot_trans(x, y)
                         v.dxf.location = (nx, ny, z)
-                e.dxf.color = 7       
-                    # Si ARC segments con bulge => no se ajustan ángulos 
-                    # (la polilínea conserva la forma en su "bulge" local).
+                e.dxf.color = 7
+                # Si ARC segments con bulge => no se ajustan ángulos
+                # (la polilínea conserva la forma en su "bulge" local).
 
             # Agregar else para más tipos de entidad (SPLINE, ELLIPSE, etc.) si hace falta
 
         # Guardar el DXF transformado
         doc.saveas(ruta_salida)
         print(f"este dxf ha sido actualizado {ruta_salida}")
-    
+
     def combinar_dxf(self, ruta_dxf1, ruta_dxf2, ruta_salida):
         """
-        Carga dos DXF, combina el contenido del segundo en el primero,
-        y guarda un nuevo DXF en 'ruta_salida'.
+        Combina dos archivos DXF:
+        - Abre `ruta_dxf1` como base.
+        - Copia todas las entidades de `ruta_dxf2` al modelspace del primero.
+        - Guarda el resultado en `ruta_salida`.
+
+        :param ruta_dxf1: Ruta del DXF base.
+        :param ruta_dxf2: Ruta del DXF con entidades a copiar.
+        :param ruta_salida: Ruta de salida del nuevo DXF combinado.
         """
         # 1) Lee el primer DXF (base)
         doc1 = ezdxf.readfile(ruta_dxf1)
@@ -119,12 +139,8 @@ class MoverCristal():
         # 3) Copiar todas las entidades del modelspace de doc2 a doc1
         #    Opción A: manualmente con copy()
         for e in msp2:
-            new_e = e.copy()   # clona la entidad
+            new_e = e.copy()  # clona la entidad
             msp1.add_entity(new_e)
-        
+
         doc1.saveas(ruta_salida)
         print(f"Combinado guardado en: {ruta_salida}")
-
-
-    
-

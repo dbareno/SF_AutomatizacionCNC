@@ -5,40 +5,66 @@ import pandas as pd
 import json
 from io import BytesIO
 
-class SharePointConnector():
+"""
+Clase encargada de conectarse a un sitio de SharePoint, autenticar al usuario
+y descargar archivos Excel desde una ubicación específica del sitio para cargarlos en Pandas.
+"""
+
+
+class SharePointConnector:
+
+    @staticmethod
     def obtener_excel_plan_corte(hoja):
+        """
+        Descarga un archivo Excel desde SharePoint y retorna el contenido de la hoja especificada como DataFrame.
+
+        Requiere un archivo de configuración `datos_sharepoint.json` con:
+        {
+            "username": "usuario@empresa.com",
+            "password": "contraseña"
+        }
+
+        :param hoja: Nombre de la hoja dentro del Excel a cargar.
+        :return: DataFrame con el contenido de la hoja, o None si ocurre error.
+        """
         try:
-            #Cargar credenciales desde el JSON
-            with open('data_loader/datos_sharepoint.json', 'r') as file:
+            # Leer credenciales desde archivo JSON
+            with open("data_loader/datos_sharepoint.json", "r") as file:
                 credentials = json.load(file)
 
-            site_url = "https://agpglass.sharepoint.com/sites/EquipoPlaneacinColombia"
+            site_url = "<TU_SITE_URL>"  # ⚠️ Debes completar con el sitio correcto
             username = credentials["username"]
             password = credentials["password"]
 
-            ctx = ClientContext(site_url).with_credentials(UserCredential(username, password))
+            # Autenticación con SharePoint
+            ctx = ClientContext(site_url).with_credentials(
+                UserCredential(username, password)
+            )
 
-            #Definir la biblioteca y carpeta
-            biblioteca_nombre = "Documentos Compartilhados"  # Prueba con "Shared Documents" si no funciona
+            # Rutas dentro de la biblioteca de documentos
+            biblioteca_nombre = (
+                "Documentos Compartilhados"  # También puede ser "Shared Documents"
+            )
             carpeta_general = "General"
             carpeta_frente = "Frente de liberación"
             archivo_nombre = "Historico Lotes.xlsx"
 
-            #Construir la ruta correcta dentro de SharePoint
             ruta_relativa = f"{biblioteca_nombre}/{carpeta_general}/{carpeta_frente}/{archivo_nombre}"
-            print(f"Intentando descargar: {ruta_relativa} para la hoja {hoja}")
+            print(f"Intentando descargar: {ruta_relativa} para la hoja '{hoja}'")
 
-            #Descargar el archivo desde SharePoint
-            response = File.open_binary(ctx, f"/sites/EquipoPlaneacinColombia/{ruta_relativa}")
+            # Descargar archivo binario desde SharePoint
+            response = File.open_binary(
+                ctx, f"/sites/EquipoPlaneacinColombia/{ruta_relativa}"
+            )
             bytes_file_obj = BytesIO(response.content)
 
-            #Leer el archivo Excel con Pandas (Especificando solo la hoja "Lotes")
-            print(f"Cargando hoja {hoja} en Pandas...")
-            df = pd.read_excel(bytes_file_obj, sheet_name= hoja)
+            # Leer archivo Excel con Pandas
+            print(f"Cargando hoja '{hoja}' en Pandas...")
+            df = pd.read_excel(bytes_file_obj, sheet_name=hoja)
+            print("Archivo descargado y cargado correctamente.")
 
-            print(f"Archivo descargado y cargado correctamente.")
             return df
 
         except Exception as e:
-            print(f"Error al descargar el archivo: {e}")
+            print(f"❌ Error al descargar el archivo: {e}")
             return None

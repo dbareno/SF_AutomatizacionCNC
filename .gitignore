@@ -10,3 +10,4 @@
 ipython.html
 *.json
 *.dxf
+*.env

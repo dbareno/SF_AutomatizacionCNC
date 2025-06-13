@@ -3,12 +3,26 @@ import os
 import math
 from functions.sql_utilities import SqlUtilities
 import pandas as pd
-"""
-Esta clase se encarga de ajustar a topes (estación 1) todas las piezas catalogadas como laterales (izq,der, frontral, trasero, extendido)
 
 """
+Clase encargada de ajustar piezas laterales a los topes físicos de la estación 1 
+utilizando geometría definida en un archivo DXF.
+
+Este ajuste implica:
+- Alinear la parte inferior del vidrio con el tope inferior.
+- Alinear el lateral del vidrio con el tope lateral izquierdo.
+- Realizar translaciones en X y Y sin alterar geometría original.
+"""
+
+
 class DXF_Vidrio_Lateral:
+
     def __init__(self, dxf_vidrio):
+        """
+        Inicializa las rutas, nombre y carpeta de salida.
+
+        :param dxf_vidrio: Ruta del archivo DXF de la pieza de vidrio.
+        """
         self.dxf_vidrio = dxf_vidrio
         self.dxf_topes = r"data_loader\topes mesa v1.dxf"
         nombre_dxf = os.path.splitext(os.path.basename(self.dxf_vidrio))[0]
@@ -17,10 +31,15 @@ class DXF_Vidrio_Lateral:
         self.salida_path = os.path.join(self.salida_carpeta, f"{nombre_dxf}.dxf")
 
     def cargar_dxf(self, ruta):
+        """Carga un archivo DXF y retorna el documento y su espacio modelo."""
         doc = ezdxf.readfile(ruta)
         return doc, doc.modelspace()
 
     def extraer_linea_inferior(self):
+        """
+        Busca la línea más baja (menor coordenada Y) que sea casi horizontal
+        en el DXF de la pieza.
+        """
         _, msp_vidrio = self.cargar_dxf(self.dxf_vidrio)
         lineas = []
 
@@ -28,225 +47,183 @@ class DXF_Vidrio_Lateral:
             if entity.dxftype() == "LINE":
                 x1, y1 = entity.dxf.start.x, entity.dxf.start.y
                 x2, y2 = entity.dxf.end.x, entity.dxf.end.y
-                longitud = math.dist([x1, y1], [x2, y2])
                 pendiente = abs((y2 - y1) / ((x2 - x1) or 1e-6))
-                #Filtramos líneas "casi horizontales"
-                if pendiente < 1:
+                if pendiente < 1:  # Línea casi horizontal
+                    longitud = math.dist([x1, y1], [x2, y2])
                     lineas.append(((x1, y1), (x2, y2), longitud))
-
             elif entity.dxftype() in ["LWPOLYLINE", "POLYLINE"]:
-                if entity.dxftype() == "LWPOLYLINE":
-                    puntos = list(entity.vertices())
-                else:
-                    #Para POLYLINE, iteramos sobre vertex.dxf.location
-                    puntos = [tuple(vertex.dxf.location) for vertex in entity.vertices]
-
+                puntos = (
+                    list(entity.vertices())
+                    if entity.dxftype() == "LWPOLYLINE"
+                    else [tuple(vertex.dxf.location) for vertex in entity.vertices]
+                )
                 for i in range(len(puntos) - 1):
                     x1, y1 = puntos[i][:2]
                     x2, y2 = puntos[i + 1][:2]
-                    longitud = math.dist([x1, y1], [x2, y2])
                     pendiente = abs((y2 - y1) / ((x2 - x1) or 1e-6))
                     if pendiente < 1:
+                        longitud = math.dist([x1, y1], [x2, y2])
                         lineas.append(((x1, y1), (x2, y2), longitud))
 
         if not lineas:
-            raise ValueError("No se encontraron líneas horizontales en el DXF del vidrio.")
+            raise ValueError(
+                "No se encontraron líneas horizontales en el DXF del vidrio."
+            )
 
-        #Seleccionar la línea con el menor valor de Y (la más inferior)
-        #Tomamos el mínimo de las coordenadas Y de cada extremo, y luego
-        #escogemos la línea cuyo extremo sea más bajo.
-        linea_inferior = min(
-            lineas,
-            key=lambda l: min(l[0][1], l[1][1])
-        )
-
-        return linea_inferior
-
+        # Seleccionar la línea con el punto más bajo (menor Y)
+        return min(lineas, key=lambda l: min(l[0][1], l[1][1]))
 
     def extraer_circulos_referencia(self):
         """
-        Carga todos los círculos y:
-          - Círculo inferior: el más cercano a y=185.728
-          - Círculo lateral: se fuerza a (347.588, 315.623, 13)
-            buscándolo en el DXF o asignándolo directamente
+        Extrae los círculos del DXF de topes y selecciona:
+        - El círculo inferior: el más cercano a y=185.728
+        - El círculo lateral: el más cercano a (347.588, 315.623)
         """
         _, msp_topes = self.cargar_dxf(self.dxf_topes)
-        circulos = []
-        for entity in msp_topes:
-            if entity.dxftype() == "CIRCLE":
-                x, y, r = entity.dxf.center.x, entity.dxf.center.y, entity.dxf.radius
-                circulos.append((x, y, r))
+        circulos = [
+            (ent.dxf.center.x, ent.dxf.center.y, ent.dxf.radius)
+            for ent in msp_topes
+            if ent.dxftype() == "CIRCLE"
+        ]
 
         if not circulos:
             raise ValueError("No se encontraron círculos en el DXF de los topes.")
 
         circulo_inferior = min(circulos, key=lambda c: abs(c[1] - 185.728))
-
-        #Para el círculo lateral, localizamos el que está cerca de (347.588, 315.623)
-        objetivo = (347.588, 315.623)
         circulo_lateral = min(
-            circulos,
-            key=lambda c: math.dist([c[0], c[1]], objetivo)
+            circulos, key=lambda c: math.dist([c[0], c[1]], [347.588, 315.623])
         )
-
         return circulo_inferior, circulo_lateral
 
     def encontrar_punto_mas_cercano_a_circulo(self, segmento, circulo):
+        """
+        Retorna el punto más cercano al círculo desde un segmento de línea.
+        """
         (x1, y1), (x2, y2), _ = segmento
         (xc, yc, _) = circulo
-        dx = x2 - x1
-        dy = y2 - y1
+        dx, dy = x2 - x1, y2 - y1
         denom = dx**2 + dy**2
         if denom < 1e-9:
             return (x1, y1)
-        t = ((xc - x1) * dx + (yc - y1) * dy) / denom
-        t = max(0, min(1, t))
-        x_proy = x1 + t * dx
-        y_proy = y1 + t * dy
-        return (x_proy, y_proy)
+        t = max(0, min(1, ((xc - x1) * dx + (yc - y1) * dy) / denom))
+        return (x1 + t * dx, y1 + t * dy)
 
     def distancia_punto_a_circulo(self, punto, circulo):
+        """Retorna la diferencia entre el punto y la circunferencia del círculo."""
         x, y = punto
         xc, yc, r = circulo
-        # Distancia desde el punto hasta la circunferencia
         return abs(math.dist([x, y], [xc, yc]) - r)
 
-    def calcular_desplazamiento_x_tangencia(self, msp_vidrio, xc, yc, r, pasos, direccion):
+    def calcular_desplazamiento_x_tangencia(
+        self, msp_vidrio, xc, yc, r, pasos, direccion
+    ):
         """
-        Retorna el dx para que el vidrio NO invada el círculo (xc, yc, r)
-        y quede tangente por fuera, muestreando cada segmento en 'pasos' subdivisiones.
-
-        lado_circulo='izquierda' => el círculo está a la izquierda, queremos el vidrio a la derecha
-        lado_circulo='derecha'   => el círculo está a la derecha, queremos el vidrio a la izquierda
+        Calcula el desplazamiento horizontal (dx) necesario para alinear
+        tangencialmente la pieza con un círculo.
         """
-        # Lista para ir guardando los dx necesarios para que cada punto esté JUSTO a r de distancia.
         dx_values = []
 
         for entity in msp_vidrio:
-            # Obtenemos puntos de cada segmento (línea o polilínea)
             if entity.dxftype() == "LINE":
-                pts = [(entity.dxf.start.x, entity.dxf.start.y),
-                    (entity.dxf.end.x,   entity.dxf.end.y)]
+                pts = [
+                    (entity.dxf.start.x, entity.dxf.start.y),
+                    (entity.dxf.end.x, entity.dxf.end.y),
+                ]
             elif entity.dxftype() in ["LWPOLYLINE", "POLYLINE"]:
-                if entity.dxftype() == "LWPOLYLINE":
-                    raw_pts = list(entity.vertices())
-                else:
-                    #Para POLYLINE, se puede iterar sobre 'entity.vertices' sin paréntesis
-                    raw_pts = [tuple(v.dxf.location) for v in entity.vertices]
-
-                pts = [p[:2] for p in raw_pts]  # (x, y)
+                raw_pts = (
+                    list(entity.vertices())
+                    if entity.dxftype() == "LWPOLYLINE"
+                    else [tuple(v.dxf.location) for v in entity.vertices]
+                )
+                pts = [p[:2] for p in raw_pts]
             else:
-                continue  #Ignorar ARCs, SPLINE, etc. o manejarlos aparte.
+                continue
 
             for i in range(len(pts) - 1):
                 x1, y1 = pts[i]
-                x2, y2 = pts[i+1]
-                for step in range(pasos+1):
+                x2, y2 = pts[i + 1]
+                for step in range(pasos + 1):
                     t = step / pasos
-                    xm = x1 + t*(x2 - x1)
-                    ym = y1 + t*(y2 - y1)
-
-                    #Calculamos la distancia vertical al centro
-                    dist_y_sq = (ym - yc)**2
-                    if dist_y_sq <= r*r:
-                        #Hay 2 soluciones: +raíz o -raíz
-                        raiz = (r*r - dist_y_sq)**0.5  # sqrt(r^2 - (y- yc)^2)
-
-                        #dx si queremos el vidrio a la derecha del círculo (circulo izq):
-                        #=> x_m + dx >= x_c + raiz
-                        #=> dx >= (x_c + raiz) - x_m
+                    xm = x1 + t * (x2 - x1)
+                    ym = y1 + t * (y2 - y1)
+                    dist_y_sq = (ym - yc) ** 2
+                    if dist_y_sq <= r**2:
+                        raiz = (r**2 - dist_y_sq) ** 0.5
                         dx_der = (xc + raiz) - xm
-
-                        #dx si queremos el vidrio a la izquierda del círculo (circulo der):
-                        #=> x_m + dx <= x_c - raiz
-                        #=> dx <= (x_c - raiz) - x_m
                         dx_izq = (xc - raiz) - xm
-
-                        if direccion == 'izquierda':
-                            #El círculo está a la izq, queremos la rama +raíz (forma x_c + raiz)
-                            dx_values.append(dx_der)
-                        else:
-                            #El círculo está a la der, queremos la rama -raíz
-                            dx_values.append(dx_izq)
+                        dx_values.append(dx_der if direccion == "izquierda" else dx_izq)
 
         if not dx_values:
-            return None  #No hubo puntos que generen una posible tangencia
+            return None
+        return max(dx_values) if direccion == "izquierda" else min(dx_values)
 
-        if direccion == 'izquierda':
-            #Para que el vidrio quede por fuera, necesitamos tomar el MÁXIMO dx
-            #de modo que *todos* los puntos queden a x >= x_c + raiz
-            return max(dx_values)
-        else:
-            #Para que el vidrio quede por fuera a la izquierda, tomamos el MÍNIMO dx
-            return min(dx_values)
-
-
-    def calcular_desplazamiento(self, linea_inferior, circulo_inferior, circulo_lateral):
+    def calcular_desplazamiento(
+        self, linea_inferior, circulo_inferior, circulo_lateral
+    ):
         """
-        Ajusta la altura (dy) para la tangencia inferior y
-        la posición en X (dx) para tangencia lateral.
+        Calcula el desplazamiento vertical para alinear la línea inferior con el tope inferior.
         """
-        # --- Ajuste en Y (tangencia inferior) ---
         _, y1 = linea_inferior[0]
         _, yc_inf, r_inf = circulo_inferior
-        altura_deseada = yc_inf + r_inf
-        altura_actual = y1
-        dy = altura_deseada - altura_actual
+        dy = (yc_inf + r_inf) - y1
         dz = 0
         return dy, dz
-        
 
     def normalizar_unidades(self, doc_vidrio):
-        unidades_vidrio = doc_vidrio.header.get("$INSUNITS", 4)  #4 = mm por defecto
+        """Asegura que las unidades del DXF estén en milímetros (INSUNITS=4)."""
+        unidades_vidrio = doc_vidrio.header.get("$INSUNITS", 4)
         doc_vidrio.header["$INSUNITS"] = unidades_vidrio
 
     def guardar_archivos(self, doc_salida):
-        dxf_path = self.salida_path
-        doc_salida.saveas(dxf_path)
+        """Guarda el archivo DXF procesado en la carpeta de salida."""
+        doc_salida.saveas(self.salida_path)
 
     def alinear_vidrio(self):
+        """
+        Ejecuta todo el proceso de alineación de la pieza:
+        - Extrae topes.
+        - Encuentra línea inferior.
+        - Aplica desplazamiento Y y luego X.
+        - Normaliza unidades y guarda.
+        """
         try:
-            #1)Extraer círculos
             circulo_inferior, circulo_lateral = self.extraer_circulos_referencia()
             (xc_inf, yc_inf, r_inf) = circulo_inferior
             (xc_lat, yc_lat, r_lat) = circulo_lateral
 
-            #2)Extraer línea inferior y calcular dy
             linea_inferior = self.extraer_linea_inferior()
             _, y1 = linea_inferior[0]
-            dy = (yc_inf + r_inf) - y1  # mover en Y
+            dy = (yc_inf + r_inf) - y1  # Desplazamiento en Y
 
-            #3)Cargar vidrio y trasladar en Y
             doc_vidrio, msp_vidrio = self.cargar_dxf(self.dxf_vidrio)
+
+            # Aplicar desplazamiento en Y
             for ent in msp_vidrio:
                 ent.translate(0, dy, 0)
+
+            # Desplazamiento en X (tangencia lateral)
             pasos = 50
-            direccion_movimiento = 'izquierda'
-            #4)Calcular dx muestreando
+            direccion_movimiento = "izquierda"
             dx = self.calcular_desplazamiento_x_tangencia(
-                msp_vidrio, 
-                xc_lat,    
-                yc_lat,     
-                r_lat,     
-                pasos,   
-                direccion_movimiento
+                msp_vidrio, xc_lat, yc_lat, r_lat, pasos, direccion_movimiento
             )
 
             if dx is None:
                 print("No se encontró desplazamiento en X que logre tangencia.")
                 dx = 0
 
-            #5)Trasladar en X
+            # Aplicar desplazamiento en X
             for ent in msp_vidrio:
                 ent.translate(dx, 0, 0)
-            
-            # Eliminar entidades tipo POINT en el origen (o en general)
+
+            # Limpiar puntos residuales
             for ent in list(msp_vidrio):
                 if ent.dxftype() == "POINT" and ent.dxf.location.isclose((0, 0, 0)):
                     msp_vidrio.delete_entity(ent)
-                
+
+            # Color estándar
             for ent in msp_vidrio:
-                ent.dxf.color = 7  # NEgro /blanco segun fondo (según la tabla estándar de colores AutoCAD)
+                ent.dxf.color = 7
 
             self.normalizar_unidades(doc_vidrio)
             self.guardar_archivos(doc_vidrio)

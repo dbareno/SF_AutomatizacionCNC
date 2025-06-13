@@ -2,26 +2,41 @@ import ezdxf
 import numpy as np
 import matplotlib.pyplot as plt
 
+"""
+Clase encargada de cargar archivos DXF y extraer su geometría plana 
+en forma de listas de puntos. 
+Soporta entidades: LINE, ARC, CIRCLE, LWPOLYLINE y POLYLINE.
+
+Permite:
+- Extraer geometría y puntos para análisis o alineación.
+- Visualizar gráficamente las entidades.
+"""
+
+
 class Explode_DXF:
+
     def __init__(self, ruta_dxf):
         """
-        Inicializa la clase leyendo el DXF y almacenando el modelspace.
-        Crea las listas para guardar la geometría.
+        Inicializa la clase leyendo el archivo DXF indicado.
+
+        :param ruta_dxf: Ruta del archivo DXF a analizar.
         """
         self.ruta_dxf = ruta_dxf
         doc = ezdxf.readfile(ruta_dxf)
         self.msp = doc.modelspace()
 
-        # Almacenan la geometría extraída
+        # Estructuras para almacenar geometría
         self.lines = []
         self.arcs = []
         self.circles = []
-        self.all_points = []
+        self.all_points = []  # Todos los puntos muestreados
 
     def explode_polyline(self, entity):
         """
-        Dada una POLYLINE o LWPOLYLINE, crea entidades virtuales (LINE, ARC) 
-        y las añade a self.lines, self.arcs, etc.
+        Dada una polilínea (POLYLINE o LWPOLYLINE), extrae sus entidades
+        virtuales (LINE y ARC) y las procesa como entidades individuales.
+
+        :param entity: Entidad DXF de tipo POLYLINE o LWPOLYLINE.
         """
         for sub_entity in entity.virtual_entities():
             if sub_entity.dxftype() == "LINE":
@@ -36,19 +51,25 @@ class Explode_DXF:
                 radius = sub_entity.dxf.radius
                 start_angle = sub_entity.dxf.start_angle
                 end_angle = sub_entity.dxf.end_angle
+
+                # Asegurar continuidad del ángulo
                 if end_angle < start_angle:
                     end_angle += 360
-                angles = np.linspace(np.radians(start_angle), 
-                                     np.radians(end_angle), 100)
+
+                angles = np.linspace(
+                    np.radians(start_angle), np.radians(end_angle), 100
+                )
                 arc_x = center.x + radius * np.cos(angles)
                 arc_y = center.y + radius * np.sin(angles)
+
                 self.arcs.append((arc_x, arc_y))
                 self.all_points.extend(list(zip(arc_x, arc_y)))
 
     def process_entities(self):
         """
-        Recorre todas las entidades del modelspace y extrae su geometría 
-        en las listas correspondientes.
+        Procesa todas las entidades del DXF y extrae sus datos geométricos.
+
+        :return: Lista de puntos [(x1, y1), (x2, y2), ...]
         """
         for entity in self.msp:
             tipo = entity.dxftype()
@@ -66,8 +87,9 @@ class Explode_DXF:
                 end_angle = entity.dxf.end_angle
                 if end_angle < start_angle:
                     end_angle += 360
-                angles = np.linspace(np.radians(start_angle), 
-                                     np.radians(end_angle), 100)
+                angles = np.linspace(
+                    np.radians(start_angle), np.radians(end_angle), 100
+                )
                 arc_x = center.x + radius * np.cos(angles)
                 arc_y = center.y + radius * np.sin(angles)
                 self.arcs.append((arc_x, arc_y))
@@ -83,41 +105,41 @@ class Explode_DXF:
                 self.all_points.extend(list(zip(circ_x, circ_y)))
 
             elif tipo in ["POLYLINE", "LWPOLYLINE"]:
-                # Explota la polilínea en subentidades
-                self.explode_polyline(entity)        
-        
+                self.explode_polyline(entity)
+
         return self.all_points
 
     def plot_geometry(self):
         """
-        Genera una ventana de Matplotlib para mostrar:
-        - Líneas (azules)
-        - Arcos (rojos)
-        - Círculos (verdes)
+        Genera una visualización gráfica (con Matplotlib) del contenido extraído:
+        - Líneas (azul)
+        - Arcos (rojo)
+        - Círculos (verde)
         - Puntos muestreados (negro)
         """
         plt.figure(figsize=(8, 6))
 
-        # 1) Dibujar las líneas
-        for (x_vals, y_vals) in self.lines:
-            plt.plot(x_vals, y_vals, color='blue', linewidth=1)
+        for x_vals, y_vals in self.lines:
+            plt.plot(x_vals, y_vals, color="blue", linewidth=1)
 
-        # 2) Dibujar arcos
-        for (arc_x, arc_y) in self.arcs:
-            plt.plot(arc_x, arc_y, color='red', linewidth=1)
+        for arc_x, arc_y in self.arcs:
+            plt.plot(arc_x, arc_y, color="red", linewidth=1)
 
-        # 3) Dibujar círculos
-        for (circ_x, circ_y) in self.circles:
-            plt.plot(circ_x, circ_y, color='green', linewidth=1)
+        for circ_x, circ_y in self.circles:
+            plt.plot(circ_x, circ_y, color="green", linewidth=1)
 
-        # 4) Dibujar los puntos (si quieres verlos)
         if len(self.all_points) > 0:
             pts = np.array(self.all_points)
-            plt.scatter(pts[:, 0], pts[:, 1], 
-                        s=1, c='black', alpha=0.5, 
-                        label='Puntos del contorno')
+            plt.scatter(
+                pts[:, 0],
+                pts[:, 1],
+                s=1,
+                c="black",
+                alpha=0.5,
+                label="Puntos del contorno",
+            )
 
-        plt.axis('equal')
+        plt.axis("equal")
         plt.title(f"Geometría extraída de {self.ruta_dxf}")
         plt.legend()
         plt.show()
