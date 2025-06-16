@@ -131,7 +131,6 @@ class WipPlanCorte:
 
         df_resultado["Tiempo Ajustado"] = df_resultado.apply(ajustar_tiempo, axis=1)
 
-        print(f"DataFrame resultante con tiempos de mecanizado:\n{df_resultado}")
         return df_resultado
 
     def calcular_fin_estimado(self, fecha_inicio: datetime, maquinas_disponibles: int = 3):
@@ -171,8 +170,9 @@ class WipPlanCorte:
 
         print(f"¤ Tiempo total mecanizado pinturas: {self.tiempo_pinturas/maquinas_pinturas:.2f} minutos")
         print(f"¤ Tiempo total mecanizado paquetes: {self.tiempo_paquetes/maquinas_paquetes:.2f} minutos")
-        print(f"╚ Máquinas necesarias para cumplir en {duracion_objetivo_minutos} min los paquetes: {maquinas_paquetes_necesarias}")
         print(f"╚ Máquinas necesarias para cumplir en {duracion_objetivo_minutos} min las pinturas: {maquinas_pinturas_necesarias}")
+        print(f"╚ Máquinas necesarias para cumplir en {duracion_objetivo_minutos} min los paquetes: {maquinas_paquetes_necesarias}")
+        
 
     # @log_manager.log_errors(sector="WIP Plan Corte")
     def ejecutar(self, fecha_inicio: datetime = None):
