@@ -31,16 +31,14 @@ class SharePointConnector:
             # Leer credenciales desde archivo JSON
             with open("data_loader/datos_sharepoint.json", "r") as file:
                 credentials = json.load(file)
-
-            site_url = "<TU_SITE_URL>"  # ⚠️ Debes completar con el sitio correcto
+            site_url = "https://agpglass.sharepoint.com/sites/EquipoPlaneacinColombia"
             username = credentials["username"]
             password = credentials["password"]
-
             # Autenticación con SharePoint
             ctx = ClientContext(site_url).with_credentials(
                 UserCredential(username, password)
             )
-
+            print("Conexión a SharePoint establecida correctamente.")
             # Rutas dentro de la biblioteca de documentos
             biblioteca_nombre = (
                 "Documentos Compartilhados"  # También puede ser "Shared Documents"
