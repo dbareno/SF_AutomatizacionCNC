@@ -115,6 +115,11 @@ def main(opcion):
         # Ejecuta auditor de piezas programadas para corte (plan de corte)
         wip_plan_corte = WipPlanCorte()
         wip_plan_corte.ejecutar()
+    
+    elif opcion == "GRAFICAR":
+        # Ejecuta el script de graficar actividad
+        graficar_actividad = GraficadorActividadTurno()
+        graficar_actividad.ejecutar()
 
     else:
         print(f"Opción no válida: {opcion}")
