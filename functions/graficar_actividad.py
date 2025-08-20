@@ -3,6 +3,7 @@ import pandas as pd
 from datetime import datetime, timedelta
 import matplotlib.pyplot as plt
 import os
+import matplotlib.dates as mdates
 
 class GraficadorActividadTurno:
 
@@ -15,12 +16,12 @@ class GraficadorActividadTurno:
 
         # --- Queries base (deben devolver TIEMPO, DATO) ---
         self.fuentes_sql = [
-            {"name": "BOTTERO",      "base_query": "SELECT TIEMPO, DATO FROM CNC_BOTTERO_Corriente_Mandril"},
+            {"name": "Bottero",      "base_query": "SELECT TIEMPO, DATO FROM CNC_BOTTERO_Corriente_Mandril"},
             {"name": "MASTER_23",    "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_23_Corriente_Mandril"},
-            {"name": "MASTER_35",    "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_35_Corriente_Mandril"},
-            {"name": "MASTER_33_5A", "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_33_5A_Corriente_Mandril"},
-            {"name": "MASTER_33_5B", "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_33_5B_Corriente_Mandril"},
-            {"name": "MASTER_33_5C", "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_33_5C_Corriente_Mandril"},
+            {"name": "Master 35",    "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_35_Corriente_Mandril"},
+            {"name": "Master 33_5A", "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_33_5A_Corriente_Mandril"},
+            {"name": "Master 33_5B", "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_33_5B_Corriente_Mandril"},
+            {"name": "Master 33_5C", "base_query": "SELECT TIEMPO, DATO FROM CNC_Master_33_5C_Corriente_Mandril"},
         ]
 
     def obtener_timestamp_turno_actual(self):
@@ -92,23 +93,77 @@ class GraficadorActividadTurno:
         por_minuto = df.groupby('minuto')['DATO'].max()
         timeline = pd.date_range(start=inicio_turno, end=fin_turno, freq='1min')
         por_minuto = por_minuto.reindex(timeline, fill_value=0)
-
+        
         # Actividad: cualquier valor > 0
         return (por_minuto > 0).astype(int)
+    
+    def serie_a_intervalos(self, serie):
+        """
+        Convierte una serie binaria (0/1 por minuto) en intervalos de actividad.
+        """
+        serie = serie.copy()
+
+        # Detectar cambios de estado (0→1 o 1→0)
+        cambios = serie.shift(1) != serie
+        grupos = cambios.cumsum()
+
+        # Agrupar por cada tramo
+        df = pd.DataFrame({
+            "Fecha_inicio": serie.groupby(grupos).apply(lambda x: x.index[0]),
+            "Fecha_fin": serie.groupby(grupos).apply(lambda x: x.index[-1]),
+            "actividad": serie.groupby(grupos).first()
+        }).reset_index(drop=True)
+
+        # Calcular duración en minutos
+        df["Duracion_minutos"] = (df["Fecha_fin"] - df["Fecha_inicio"]).dt.total_seconds() / 60
+        return df[["Fecha_inicio", "Fecha_fin", "Duracion_minutos", "actividad"]]
+
+
+
 
     def graficar_serie_binaria(self, serie, nombre_fuente):
         archivo_imagen = os.path.join(self.carpeta_diagramas, f"{nombre_fuente}.png")
-        plt.figure(figsize=(14, 2.5))
-        plt.step(serie.index, serie.values, where='post')
+        plt.figure(figsize=(10, 5))
+
+        # Gráfica principal (azul por defecto)
+        plt.step(serie.index, serie.values, where='post', label="Actividad")
+
+        # Calcular intervalos
+        intervalos = self.serie_a_intervalos(serie)
+
+        # Pintar en rojo los intervalos largos de inactividad
+        for _, row in intervalos.iterrows():
+            if row["actividad"] == 0 and row["Duracion_minutos"] > 4:
+                plt.axvspan(row["Fecha_inicio"], row["Fecha_fin"], 
+                            color="red", alpha=0.3)
+
+                # Texto en el centro del área sombreada
+                x_centro = row["Fecha_inicio"] + (row["Fecha_fin"] - row["Fecha_inicio"]) / 2
+                plt.text(x_centro, 0.5,        # posición (tiempo, altura en el gráfico)
+                        f"{int(row['Duracion_minutos'])} min", 
+                        ha="center", va="center", fontsize=8, color="black",
+                        rotation=90,   # 🔹 gira el texto 90 grados
+                        bbox=dict(facecolor="white", alpha=0.7, edgecolor="none"))
+
+
         plt.title(f"Actividad – {nombre_fuente}")
         plt.xlabel("Hora")
-        plt.ylabel("Detección (1=Sí, 0=No)")
+        plt.ylabel("Activididad")
         plt.ylim(-0.1, 1.1)
         plt.grid(True)
+        # --- Formato del eje X ---
+        ax = plt.gca()
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%d/%m %H:%M"))
+        ax.xaxis.set_major_locator(mdates.MinuteLocator(interval=20))
+        plt.xticks(rotation=90)  # opcional, para que no se encimen
         plt.tight_layout()
+
+        # Mostrar en pantalla
+        #plt.show()
+        # Guardar si quieres
         plt.savefig(archivo_imagen)
         plt.close()
-        print(f"[INFO] Gráfica guardada como: {archivo_imagen}")
+
 
     def ejecutar(self):
         inicio, fin = self.obtener_timestamp_turno_actual()
@@ -117,3 +172,8 @@ class GraficadorActividadTurno:
         for fuente in self.fuentes_sql:
             serie = self.obtener_serie_binaria(inicio, fin, fuente)
             self.graficar_serie_binaria(serie, fuente["name"])
+            serie = self.obtener_serie_binaria(inicio, fin, fuente)
+            tabla = self.serie_a_intervalos(serie)
+            #print(f"\nTabla de intervalos – {fuente['name']}:")
+            #print(tabla.head(10))   # 🔹 muestra los primeros 10 intervalos
+
