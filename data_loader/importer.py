@@ -13,3 +13,4 @@ from functions.estadistico_por_CNC import AnalizadorOperacionCNC
 from functions.auto_topes_laterales_m23 import TopesLateralesM23
 from functions.wip_CNC import AuditorWipCnc
 from functions.analisis_tiempos_mecanizado_plan_corte import WipPlanCorte
+from functions.graficar_actividad import GraficadorActividadTurno
