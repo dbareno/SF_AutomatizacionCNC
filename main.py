@@ -116,17 +116,32 @@ def main(opcion):
         wip_plan_corte = WipPlanCorte()
         wip_plan_corte.ejecutar()
     
-    elif opcion == "ALERTA_PUESTA_PUNTO_CNC":
+    elif opcion == "ALERTA_PUESTA_PUNTO_CNC": 
+        """
+        Ejecución de alerta para puesta a punto CNC
+        1. Revisa si hay inactividad 10 min al inicio del turno
+        2. Envía alerta por whatsapp 15 minutos depues del inicio de turno
+        """
         # Ejecuta el script de graficar actividad
         graficar_actividad = GraficadorActividadTurno()
         graficar_actividad.ejecutar_puesta_punto()
     
     elif opcion == "SUBIR_INACTIVIDAD":
+        """
+        Ejecución de alerta para subida de inactividad
+        1. Actualiza cada hora la base de datos de la powerapp de inactividad CNC
+        2. Analiza para evitar registros duplicados
+        """
         # Ejecuta el script de graficar actividad
         graficar_actividad = GraficadorActividadTurno()
         graficar_actividad.ejecutar(False,False)
     
     elif opcion == "ALERTA_FIN_TURNO":
+        """
+        Ejecución de alerta para fin de turno CNC
+        1. Resumen de tiempos de puesta apunto y cierre de inactividades
+        2. Se ejecuta 1 hora antes del fin de turno
+        """
         # Ejecuta el script de graficar actividad
         graficar_actividad = GraficadorActividadTurno()
         graficar_actividad.ejecutar(False,True)
