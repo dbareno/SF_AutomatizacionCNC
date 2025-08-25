@@ -10,8 +10,8 @@ class GraficadorActividadTurno:
 
     def __init__(self):
         self.carpeta_diagramas = r'C:\Users\dibareno\AGP GROUP\GRP - SGlass Smart Factory - COLOMBIA - Documentos\General\Reporte actividades\CNC'
-        #if not os.path.exists(self.carpeta_diagramas):
-        #    os.makedirs(self.carpeta_diagramas)
+        if not os.path.exists(self.carpeta_diagramas):
+            os.makedirs(self.carpeta_diagramas)
 
         self.sql = SqlUtilities()
 
@@ -172,7 +172,7 @@ class GraficadorActividadTurno:
         # Mostrar en pantalla
         #plt.show()
         # Guardar si quieres
-        #plt.savefig(archivo_imagen)
+        plt.savefig(archivo_imagen)
         plt.close()
 
     def subir_inactividad(self,adicionar_inactividades,actualizar_inactividad, fuente):
