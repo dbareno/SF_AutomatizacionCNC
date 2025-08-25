@@ -116,10 +116,21 @@ def main(opcion):
         wip_plan_corte = WipPlanCorte()
         wip_plan_corte.ejecutar()
     
-    elif opcion == "GRAFICAR":
+    elif opcion == "ALERTA_PUESTA_PUNTO_CNC":
         # Ejecuta el script de graficar actividad
         graficar_actividad = GraficadorActividadTurno()
-        graficar_actividad.ejecutar()
+        graficar_actividad.ejecutar_puesta_punto()
+    
+    elif opcion == "SUBIR_INACTIVIDAD":
+        # Ejecuta el script de graficar actividad
+        graficar_actividad = GraficadorActividadTurno()
+        graficar_actividad.ejecutar(False,False)
+    
+    elif opcion == "ALERTA_FIN_TURNO":
+        # Ejecuta el script de graficar actividad
+        graficar_actividad = GraficadorActividadTurno()
+        graficar_actividad.ejecutar(False,True)
+
 
     else:
         print(f"Opción no válida: {opcion}")
