@@ -54,7 +54,7 @@ class GraficadorActividadTurno:
             inicio_turno = ahora.replace(hour=11, minute=0, second=0, microsecond=0)
             fin_turno = inicio_turno + timedelta(hours=6)
         elif ahora.hour < 5:
-            ayer = ahora - timedelta(days=5)
+            ayer = ahora - timedelta(days=1)
             if ayer.weekday() in [1, 2, 3, 4, 5]:
                 inicio_turno = ayer.replace(hour=20, minute=0, second=0, microsecond=0)
                 fin_turno = inicio_turno + timedelta(hours=9)
