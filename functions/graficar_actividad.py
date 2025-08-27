@@ -26,7 +26,7 @@ class GraficadorActividadTurno:
         ]
 
     def obtener_timestamp_turno_actual(self):
-        ahora = datetime.now()#- timedelta(hours=5)
+        ahora = datetime.now()#- timedelta(hours=12)
         dia_semana = ahora.weekday()
 
         if dia_semana == 0 and ahora.hour >= 21:
@@ -96,7 +96,10 @@ class GraficadorActividadTurno:
         por_minuto = por_minuto.reindex(timeline, fill_value=0)
         
         # Actividad: cualquier valor > 0
-        return (por_minuto > 0).astype(int)
+        if fuente_cfg['name'] == "Master 33_5C":
+            return (por_minuto > 0.5).astype(int)
+        else:
+            return (por_minuto > 0).astype(int)
     
     def serie_a_intervalos(self, serie, fuente):
         """
@@ -282,11 +285,15 @@ class GraficadorActividadTurno:
     def extraer_inactividades_turno(self,inicio,fin):
         fin=fin- timedelta(hours=0.5)
         query=f"""
-                SELECT Fecha, Fecha_fin, Minutos, CNC,Operario, Razon, Descripcion
-                FROM [SmartFactory].[dbo].[SF_InactividadCNC]
-                WHERE Fecha BETWEEN '{inicio}' AND '{fin}' and Fecha_fin is not NULL
-                order by FECHA_FIN desc
-
+                SELECT 
+                    Fecha, Fecha_fin, Minutos, CNC,Operario, Razon, Descripcion
+                FROM 
+                    [SmartFactory].[dbo].[SF_InactividadCNC]
+                WHERE 
+                    FECHA_FIN BETWEEN '{inicio}' AND '{fin}' and Fecha_fin is not NULL
+                order by 
+                    FECHA_FIN desc
+ 
                  """
         datos_inactividades_turno=SqlUtilities.get_database_sf(query)
         # Total por CNC
