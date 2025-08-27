@@ -1,3 +1,4 @@
 @echo off
-CALL C:\Users\dibareno\AppData\Local\anaconda3\Scripts\activate.bat CNC
-python main.py SUBIR_INACTIVIDAD
+CALL C:\Users\mvargas\AppData\Local\anaconda3\Scripts\activate.bat Eficiencia_CNC
+python main.py  SUBIR_INACTIVIDAD
+exit /b 0
