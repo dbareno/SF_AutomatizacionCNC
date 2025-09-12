@@ -33,17 +33,13 @@ class ArchivosMecanizado:
         self.carpeta_ex1 = r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\EXT 1"
         self.carpeta_ex2 = r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\EXT 2"
         self.carpeta_x5 = r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\PIEZAS X5"
-        self.carpeta_x5_2_5 = (
-            r"\\192.168.2.2\cnc-revisados\PROGRAMACION CNC\PIEZAS X5\PIEZAS X5 2.5"
-        )
-        self.carpeta_no_cnc = r"C:\\Users\\dibareno\\OneDrive - AGP GROUP\\SmartFactory_plano\\CNC_Archivos_mecanizado\\archivos_no_cnc.xlsx"
+        self.carpeta_no_cnc = r"C:\\Users\\dibareno\\OneDrive - AGP GROUP\\SmartFactory_plano\\CNC_Archivos_mecanizado\\archivos_no_cnc.xlsx" #Ruta para eliminar falsos reportes
 
         # Inicialización de atributos tipo DataFrame
         self.df_total_creados = None
         self.df_ex1 = None
         self.df_ex2 = None
         self.df_x5 = None
-        self.df_x5_2_5 = None
         self.archivos_zfer = None
 
     @log_manager.log_errors(sector="Lectura Archivos Mecanizado")
@@ -55,13 +51,12 @@ class ArchivosMecanizado:
         archivos_ex1 = os.listdir(self.carpeta_ex1)
         archivos_ex2 = os.listdir(self.carpeta_ex2)
         archivos_x5 = os.listdir(self.carpeta_x5)
-        archivos_x5_2_5 = os.listdir(self.carpeta_x5_2_5)
+
 
         # Crear DataFrames individuales
         self.df_ex1 = pd.DataFrame(archivos_ex1, columns=["DOCUMENTO"])
         self.df_ex2 = pd.DataFrame(archivos_ex2, columns=["DOCUMENTO"])
         self.df_x5 = pd.DataFrame(archivos_x5, columns=["DOCUMENTO"])
-        self.df_x5_2_5 = pd.DataFrame(archivos_x5_2_5, columns=["DOCUMENTO"])
         self.df_archivos_no_cnc = pd.read_excel(self.carpeta_no_cnc)
 
         # Concatenar todos
@@ -70,7 +65,6 @@ class ArchivosMecanizado:
                 self.df_ex1,
                 self.df_ex2,
                 self.df_x5,
-                self.df_x5_2_5,
                 self.df_archivos_no_cnc,
             ]
         )
@@ -85,7 +79,6 @@ class ArchivosMecanizado:
         self.df_ex1.to_excel("ex1.xlsx", index=False)
         self.df_ex2.to_excel("ex2.xlsx", index=False)
         self.df_x5.to_excel("x5.xlsx", index=False)
-        self.df_x5_2_5.to_excel("x5_2_5.xlsx", index=False)
 
     @log_manager.log_errors(sector="Buscador lites en plan de corte")
     def encontrar_lites_plan_de_corte(self):
