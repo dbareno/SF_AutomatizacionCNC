@@ -9,7 +9,7 @@ import matplotlib.dates as mdates
 class GraficadorActividadTurno:
 
     def __init__(self):
-        self.carpeta_diagramas = r'C:\Users\dibareno\AGP GROUP\GRP - SGlass Smart Factory - COLOMBIA - Documentos\General\Reporte actividades\CNC'
+        self.carpeta_diagramas = r'C:\Users\smartapps\OneDrive - AGP GROUP\GRP - SGlass Smart Factory - COLOMBIA - CNC'
         if not os.path.exists(self.carpeta_diagramas):
             os.makedirs(self.carpeta_diagramas)
 
