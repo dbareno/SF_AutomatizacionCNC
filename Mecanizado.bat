@@ -1,5 +1,5 @@
 @echo off
-CALL C:\Users\dibareno\AppData\Local\anaconda3\Scripts\activate.bat CNC
+CALL C:\Users\smartapps\AppData\Local\anaconda3\Scripts\activate.bat SF_AlertasCNC
 
 for /L %%i in (1,1,3) do (
     python main.py ConsultaMecanizados

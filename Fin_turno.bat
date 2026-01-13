@@ -1,3 +1,3 @@
 @echo off
-CALL C:\Users\dibareno\AppData\Local\anaconda3\Scripts\activate.bat CNC
+CALL C:\Users\smartapps\AppData\Local\anaconda3\Scripts\activate.bat SF_AlertasCNC
 python main.py ALERTA_FIN_TURNO
